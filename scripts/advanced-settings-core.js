@@ -31,6 +31,7 @@ export function parseAdvancedSettingsForm(formObject = {}, otherUserIds = []) {
         marqueeLevelFilter: levelFilters.has(formObject.marqueeLevelFilter)
             ? formObject.marqueeLevelFilter
             : "all",
+        marqueeCountCorner: formObject.marqueeCountCorner === "left" ? "left" : "right",
         hiddenUsers
     };
 }

@@ -327,6 +327,7 @@ test('settings snapshot validation catches invalid choices', () => {
         'cursor-states': {},
         'marquee-token-filter': 'all',
         'marquee-level-filter': 'all',
+        'marquee-count-corner': 'right',
         'shared-cursor-size': 16,
         'shared-cursor-opacity': 1,
         'show-cursor-names': false,

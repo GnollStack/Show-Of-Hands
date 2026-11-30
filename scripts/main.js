@@ -26,7 +26,7 @@ import {
     summarizeCursorConfigForLog
 } from './settings.js';
 import { applyCursorStyles } from './cursor-styles.js';
-import { toggleMarqueeListener, cleanupMarqueeListener } from './marquee-select.js';
+import { toggleMarqueeListener, cleanupMarqueeListener, yieldMiddleClick } from './marquee-select.js';
 import { setupCursorStateListeners, cleanupCursorStateListeners } from './state-detection.js';
 import { CursorConfigApp } from './cursor-config-app.js';
 import { AdvancedSettingsApp } from './advanced-settings-app.js';
@@ -160,6 +160,7 @@ function installApi() {
     const openAdvancedSettings = () => new AdvancedSettingsApp().render({ force: true });
     const openCursorConfig = ({ targetUserId } = {}) => new CursorConfigApp({ targetUserId }).render({ force: true });
     const api = {
+        yieldMiddleClick,
         getDebugState,
         refreshSharedCursorImage,
         syncHiddenRemoteCursors,

@@ -42,6 +42,15 @@
                 {{/each}}
             </select>
         </div>
+
+        <div class="ttb-form-group">
+            <label for="ttb-marquee-count-corner">Target Count Position</label>
+            <select id="ttb-marquee-count-corner" name="marqueeCountCorner">
+                {{#each marqueeCountCorners}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+            </select>
+        </div>
     </section>
 
     {{!-- Remote cursor visibility for this viewer. --}}

@@ -198,6 +198,26 @@ test('GM target switching prompts before discarding dirty cursor form state', as
     assert.deepEqual(app.renderCalls, [{ force: true }]);
 });
 
+test('closing the cursor editor protects a dirty draft and only prompts once per close attempt', async () => {
+    const app = new CursorConfigApp({ targetUserId: 'gm' });
+    dialogState.calls.length = 0;
+    await app.close();
+    assert.deepEqual(app.closeCalls, [{}]);
+    app._formDirty = true;
+    dialogState.result = false;
+    await Promise.all([app.close(), app.close()]);
+    assert.equal(dialogState.calls.length, 1);
+    assert.equal(dialogState.calls[0].no.label, 'Keep Editing');
+    assert.equal(app.closeCalls.length, 1);
+    assert.equal(app._formDirty, true);
+    dialogState.result = true;
+    await app.close();
+    assert.equal(app.closeCalls.length, 2);
+    await app.close({ submitted: true });
+    assert.equal(dialogState.calls.length, 2);
+    assert.deepEqual(app.closeCalls.at(-1), { submitted: true });
+});
+
 test('cursor form rerenders abort the previous delegated dirty listeners', () => {
     const users = new Map([
         ['gm', { id: 'gm', name: 'Gamemaster', isGM: true }]

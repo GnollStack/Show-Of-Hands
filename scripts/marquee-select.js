@@ -21,6 +21,7 @@ let _startScreenY = 0;
 let _isDragging = false;
 let _movedBeyondThreshold = false;
 let _graphics = null;
+let _countLabel = null;
 // Targets from the start of the drag. Shift drags keep these; replace drags
 // remove anything outside the box.
 let _baselineTargets = new Set();
@@ -98,6 +99,14 @@ export function cleanupMarqueeListener() {
     _cleanupDragState();
 }
 
+// A held-button tool can take over before the user has started a selection.
+export function yieldMiddleClick(pointerId) {
+    if (_gesturePointerId === null) return true;
+    if (_gesturePointerId !== pointerId || _isDragging) return false;
+    _cleanupDragState();
+    return true;
+}
+
 function _handlePointerDown(event) {
     const button = _getEventButton(event);
     if (button !== MIDDLE_MOUSE_BUTTON) return;
@@ -111,6 +120,7 @@ function _handlePointerDown(event) {
 
     _gesturePointerId = _getEventPointerId(event);
     _gestureButton = button;
+    _baselineTargets = new Set(game.user.targets);
 
     // Store both world-space and screen-space starts: the rectangle is drawn in
     // world coordinates, while the drag threshold should not vary by zoom.
@@ -152,14 +162,20 @@ function _handlePointerMove(event) {
         if (!isMiddleMouseMarqueeEnabled()) return;
 
         _isDragging = true;
-        // Take the starting target set once, so add vs. replace stays stable
-        // while the box changes.
-        _baselineTargets = new Set(game.user.targets);
         debugLog("marquee", "Drag started, screen threshold exceeded");
 
         // Draw in canvas.controls so the marquee sits above tokens but below UI.
         _graphics = new PIXI.Graphics();
         canvas.controls.addChild(_graphics);
+        _countLabel = new PIXI.Text('', {
+            fontFamily: 'Signika, sans-serif', fontSize: 12, fill: 0xffffff,
+            stroke: 0x171717, strokeThickness: 3
+        });
+        _countLabel.eventMode = 'none';
+        _countLabel.alpha = 0.9;
+        _countLabel.anchor.x = game.settings.get(MODULE_ID, "marquee-count-corner") === "left" ? 0 : 1;
+        _graphics.addChild(_countLabel);
+        globalThis.addEventListener?.('keydown', _handleDragKey, true);
     }
 
     // Redraw the live selection rectangle in world coordinates.
@@ -209,6 +225,13 @@ function _handleWindowBlur() {
     _cancelActiveGesture();
 }
 
+function _handleDragKey(event) {
+    if (event.key !== 'Escape' || !_isDragging) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    _cancelActiveGesture();
+}
+
 function _handleVisibilityChange() {
     if (globalThis.document?.hidden) _cancelActiveGesture();
 }
@@ -230,9 +253,28 @@ function _scheduleTargetReconcile(rect, additive) {
         _pendingReconcile = null;
         _lastReconcileAt = timestamp;
         _reconcileTargets(_getTokensInRect(pending.rect), pending.additive);
+        _positionCountLabel(pending.rect);
     };
 
     _reconcileFrame = globalThis.requestAnimationFrame(reconcileOnFrame);
+}
+
+function _positionCountLabel(rect) {
+    const zoom = canvas.stage.scale.x;
+    const gap = 4 / zoom;
+    _countLabel.scale.set(1 / zoom);
+    const screen = canvas.app.screen;
+    const min = canvas.stage.toLocal({ x: 0, y: 0 });
+    const max = canvas.stage.toLocal({ x: screen.width, y: screen.height });
+    const width = _countLabel.width;
+    const height = _countLabel.height;
+    const right = _countLabel.anchor.x === 1;
+    const left = right ? rect.right - gap - width : rect.left + gap;
+    const above = rect.top - gap - height;
+    const top = above >= min.y + gap ? above : rect.top + gap;
+    const x = Math.max(min.x + gap, Math.min(left, max.x - gap - width));
+    const y = Math.max(min.y + gap, Math.min(top, max.y - gap - height));
+    _countLabel.position.set(right ? x + width : x, y);
 }
 
 function _cancelScheduledReconcile() {
@@ -292,13 +334,19 @@ function _reconcileTargets(tokens, additive) {
             .filter(token => token?.id && !token.destroyed)
             .map(token => token.id)
     );
+    const baseline = [..._baselineTargets].map(token => token.id).filter(id => liveTokenIds.has(id));
     const { desired, toAdd, toRemove } = computeMarqueeTargetUpdate({
         current: [...game.user.targets].map(token => token.id),
         inBox: tokens.map(token => token.id).filter(id => liveTokenIds.has(id)),
-        baseline: [..._baselineTargets].map(token => token.id).filter(id => liveTokenIds.has(id)),
+        baseline,
         additive
     });
 
+    if (_countLabel) {
+        _countLabel.text = additive
+            ? `${desired.size} total · ${desired.size - baseline.length} new`
+            : `${desired.size} ${desired.size === 1 ? 'target' : 'targets'}`;
+    }
     if (toAdd.length || toRemove.length) {
         // Token#setTarget delegates to this same collection method and emits
         // the complete target set. Applying each diff separately produces one
@@ -342,12 +390,14 @@ function _cleanupDragState() {
     }
 
     globalThis.removeEventListener?.('blur', _handleWindowBlur);
+    globalThis.removeEventListener?.('keydown', _handleDragKey, true);
     globalThis.document?.removeEventListener?.('visibilitychange', _handleVisibilityChange);
 
     if (_graphics) {
         if (_graphics.parent) _graphics.parent.removeChild(_graphics);
-        _graphics.destroy();
+        _graphics.destroy({ children: true });
         _graphics = null;
+        _countLabel = null;
     }
 
     _onPointerMove = null;

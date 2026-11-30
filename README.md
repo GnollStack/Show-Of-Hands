@@ -100,6 +100,8 @@ Hold the middle mouse button and drag to target several tokens at once.
 
 - **Middle-click + drag** draws a selection rectangle on the canvas.
 - **Shift + drag** adds selected tokens to your current targets.
+- A small count above the box’s top-right corner shows how many targets you will have on release. With Shift it also shows how many are new. Only you see the count. To move it to the left, choose **Advanced Settings → Marquee Targeting → Target Count Position → Top Left**.
+- Press **Escape** during a drag to cancel and restore the targets you had when you started.
 - Dragging over empty space without Shift clears targets.
 - Optional token filters can limit marquee selection to hostile, neutral, friendly, or non-friendly tokens.
 - Optional level filtering can limit marquee targeting to the currently viewed Scene Level when Foundry exposes one.
@@ -127,6 +129,8 @@ Hold the middle mouse button and drag to target several tokens at once.
 <a id="custom-cursors"></a>
 
 ### Custom Cursors
+
+Closing **Cursor Settings** with unsaved edits lets you **Keep Editing** or **Discard & Close**.
 
 Replace Foundry's default browser cursor with your own image for each cursor state. Each state is a tab in **Cursor Settings**:
 
@@ -415,7 +419,7 @@ https://github.com/GnollStack/Show-Of-Hands/releases/latest/download/module.json
 
 | Requirement | Version |
 | --- | --- |
-| Foundry VTT | v14 only; verified on 14.367 |
+| Foundry VTT | v14 only; verified on 14.371 |
 
 ---
 
@@ -427,9 +431,9 @@ https://github.com/GnollStack/Show-Of-Hands/releases/latest/download/module.json
 
 </div>
 
-**Module version:** `14.2.5`
+**Module version:** `14.2.6`
 
-**Foundry VTT:** v14 only; verified on **14.367**.
+**Foundry VTT:** v14 only; verified on **14.371**.
 
 **Game systems:** works in any system; tested in **dnd5e 5.3.3**. Targeting, cursor styling, and cursor sharing work at the canvas and UI level and don't use dnd5e data.
 
@@ -660,7 +664,7 @@ For licensing inquiries or permission slips:
 
 <div align="center">
 
-**Author:** [GnollStack](https://github.com/GnollStack) - **Compatibility:** Foundry VTT v14 - **Version:** 14.2.5
+**Author:** [GnollStack](https://github.com/GnollStack) - **Compatibility:** Foundry VTT v14 - **Version:** 14.2.6
 
 [Back to Top](#show-of-hands)
 

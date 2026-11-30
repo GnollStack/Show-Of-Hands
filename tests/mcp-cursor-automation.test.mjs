@@ -11,7 +11,7 @@ afterEach(() => {
     }
 });
 
-function environment({ stored = '"receive"', failMode, restoreFailure = false, broken = false } = {}) {
+function environment({ stored = '"receive"', failMode, restoreFailure = false, broken = false, legacyActivity = false } = {}) {
     const key = 'show-of-hands.cursor-sharing-mode';
     const values = new Map(stored === null ? [] : [[key, stored]]);
     const storage = {
@@ -60,7 +60,9 @@ function environment({ stored = '"receive"', failMode, restoreFailure = false, b
             id: 'gm',
             broadcastActivity(activity, options) {
                 assert.deepEqual(options, { volatile: false });
-                if (mode() !== 'private' || broken) return game.socket.emit('userActivity', this.id, activity);
+                if (mode() === 'private' && !broken) return;
+                if (legacyActivity) return game.socket.emit('userActivity', this.id, activity);
+                return game.socket.emit('userActivity', activity);
             }
         }
     };
@@ -100,8 +102,15 @@ test('cursor automation exercises real broadcasts and restores stored or absent 
         assert.deepEqual(env.writes.slice(0, 4), ['share', 'receive', 'private', 'share']);
         const activities = env.packets.filter(packet => packet[0] === 'userActivity');
         assert.equal(activities.length, 9);
-        assert.deepEqual(activities[0], ['userActivity', 'gm', { cursor: { x: 123, y: 456 } }]);
+        assert.deepEqual(activities[0], ['userActivity', { cursor: { x: 123, y: 456 } }]);
     }
+});
+
+test('cursor automation also observes the older user id and activity arguments', async () => {
+    const env = environment({ legacyActivity: true });
+    const result = await runCursorAutomation(env.dependencies);
+    assert.equal(result.success, true);
+    assert.ok(env.packets.some(packet => packet[0] === 'userActivity' && packet[1] === 'gm'));
 });
 
 test('cursor automation detects native cursor reset and privacy regressions without losing preferences', async () => {

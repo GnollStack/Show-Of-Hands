@@ -10,6 +10,7 @@ test('parseAdvancedSettingsForm preserves typed checkbox values', () => {
         idleIdentityFade: true,
         marqueeTokenFilter: "hostile",
         marqueeLevelFilter: "viewed",
+        marqueeCountCorner: "left",
         "hiddenUsers.visibleUser": false,
         "hiddenUsers.hiddenUser": true
     }, ["visibleUser", "hiddenUser"]);
@@ -20,6 +21,7 @@ test('parseAdvancedSettingsForm preserves typed checkbox values', () => {
         idleIdentityFade: true,
         marqueeTokenFilter: "hostile",
         marqueeLevelFilter: "viewed",
+        marqueeCountCorner: "left",
         hiddenUsers: { hiddenUser: true }
     });
 });
@@ -37,6 +39,7 @@ test('parseAdvancedSettingsForm never treats string false as checked', () => {
     assert.equal(values.sharedCursorOpacity, 1);
     assert.equal(values.marqueeTokenFilter, "all");
     assert.equal(values.marqueeLevelFilter, "all");
+    assert.equal(values.marqueeCountCorner, "right");
 });
 
 test('parseAdvancedSettingsForm ignores hidden-user keys outside the current user list', () => {

@@ -647,6 +647,12 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             : undefined;
         html.addEventListener('input', markDirty, listenerOptions);
         html.addEventListener('change', markDirty, listenerOptions);
+        html.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            void this.close();
+        }, listenerOptions);
 
         this.#setupStateControls(html);
         this.#setupNameLabelDrag(html);
@@ -876,6 +882,25 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
     _onDetach(...args) {
         this._cleanupDragListeners();
         return super._onDetach?.(...args);
+    }
+
+    async close(options = {}) {
+        if (this._formDirty && !options.submitted) {
+            if (this._confirmingClose || this._targetSwitchPending) return this;
+            this._confirmingClose = true;
+            try {
+                const discard = await confirmCursorProfileAction({
+                    title: "Discard Unsaved Cursor Changes?",
+                    content: "<p>Close the cursor editor and discard your unsaved changes?</p>",
+                    fallback: "Close the cursor editor and discard your unsaved changes?",
+                    yesLabel: "Discard & Close", noLabel: "Keep Editing"
+                });
+                if (!discard) return this;
+            } finally {
+                this._confirmingClose = false;
+            }
+        }
+        return super.close(options);
     }
 
     _onClose(options) {

@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID, MODULE_TITLE } from './constants.js';
-import { getHiddenSharedCursorUserIds, MARQUEE_LEVEL_FILTERS, MARQUEE_TOKEN_FILTERS } from './settings.js';
+import { getHiddenSharedCursorUserIds, MARQUEE_COUNT_CORNERS, MARQUEE_LEVEL_FILTERS, MARQUEE_TOKEN_FILTERS } from './settings.js';
 import { parseAdvancedSettingsForm } from './advanced-settings-core.js';
 
 function choiceEntries(choices, selected) {
@@ -80,6 +80,7 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
             marqueeTokenFilters: choiceEntries(MARQUEE_TOKEN_FILTERS, game.settings.get(MODULE_ID, "marquee-token-filter")),
             marqueeLevelFilter: game.settings.get(MODULE_ID, "marquee-level-filter"),
             marqueeLevelFilters: choiceEntries(MARQUEE_LEVEL_FILTERS, game.settings.get(MODULE_ID, "marquee-level-filter")),
+            marqueeCountCorners: choiceEntries(MARQUEE_COUNT_CORNERS, game.settings.get(MODULE_ID, "marquee-count-corner")),
             users,
             hasUsers: users.length > 0,
             diagnostics: getDiagnosticsText()
@@ -133,6 +134,7 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
         await game.settings.set(MODULE_ID, "idle-identity-fade", values.idleIdentityFade);
         await game.settings.set(MODULE_ID, "marquee-token-filter", values.marqueeTokenFilter);
         await game.settings.set(MODULE_ID, "marquee-level-filter", values.marqueeLevelFilter);
+        await game.settings.set(MODULE_ID, "marquee-count-corner", values.marqueeCountCorner);
         await game.settings.set(MODULE_ID, "hidden-shared-cursor-users", values.hiddenUsers);
 
         ui.notifications.info(`${MODULE_TITLE} advanced settings saved.`);

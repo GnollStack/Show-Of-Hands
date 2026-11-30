@@ -52,6 +52,11 @@ export const MARQUEE_LEVEL_FILTERS = Object.freeze({
     viewed: "Viewed Level Only"
 });
 
+export const MARQUEE_COUNT_CORNERS = Object.freeze({
+    right: "Top Right",
+    left: "Top Left"
+});
+
 export const CURSOR_NAME_POSITION_CHOICES = Object.freeze({
     "bottom-center": "Bottom Center",
     "bottom-right": "Bottom Right",
@@ -295,6 +300,14 @@ export const SETTING_DEFINITIONS = Object.freeze([
         type: String,
         defaultValue: "all",
         choices: MARQUEE_LEVEL_FILTERS
+    },
+    {
+        key: "marquee-count-corner",
+        scope: "client",
+        config: false,
+        type: String,
+        defaultValue: "right",
+        choices: MARQUEE_COUNT_CORNERS
     },
     {
         key: "shared-cursor-size",

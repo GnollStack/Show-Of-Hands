@@ -3,7 +3,7 @@
   "title": "Show of Hands: Targeting & Cursors",
   "type": "module",
   "description": "Target tokens with middle-click, select groups with a drag, and share custom per-player cursors with your table.",
-  "version": "14.2.5",
+  "version": "14.2.6",
   "authors": [
     {
       "name": "GnollStack",
@@ -13,7 +13,7 @@
   ],
   "compatibility": {
     "minimum": "14",
-    "verified": "14.367",
+    "verified": "14.371",
     "maximum": "14"
   },
   "esmodules": [
@@ -48,5 +48,5 @@
     }
   ],
   "manifest": "https://github.com/GnollStack/Show-Of-Hands/releases/latest/download/module.json",
-  "download": "https://github.com/GnollStack/Show-Of-Hands/releases/download/V14.2.5/show-of-hands.zip"
+  "download": "https://github.com/GnollStack/Show-Of-Hands/releases/download/V14.2.6/show-of-hands.zip"
 }

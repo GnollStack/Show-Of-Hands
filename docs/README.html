@@ -62,7 +62,7 @@
 </div>
 <ol>
 <li>Install and enable <strong>Show of Hands</strong> in your world.</li>
-<li>Open <strong>Configure Settings &gt; Module Settings &gt; Show of Hands</strong>.</li>
+<li>Open the <strong>Settings</strong> sidebar tab, choose <strong>Game Settings</strong>, and pick the <strong>Show of Hands: Targeting &amp; Cursors</strong> category.</li>
 <li>Set <strong>Middle-Mouse Actions</strong> to <strong>Click + Drag</strong> for both single-token targeting and marquee selection.</li>
 <li>Open <strong>Cursor Settings</strong> to choose cursor images, hotspots, cursor sizes, and shared overlay name placement.</li>
 <li>Set <strong>Cursor Sharing Mode</strong> to decide whether you share your cursor, receive only, or stay private.</li>
@@ -87,6 +87,8 @@
 <ul>
 <li><strong>Middle-click + drag</strong> draws a selection rectangle on the canvas.</li>
 <li><strong>Shift + drag</strong> adds selected tokens to your current targets.</li>
+<li>A small count above the box’s top-right corner shows how many targets you will have on release. With Shift it also shows how many are new. Only you see the count. To move it to the left, choose <strong>Advanced Settings → Marquee Targeting → Target Count Position → Top Left</strong>.</li>
+<li>Press <strong>Escape</strong> during a drag to cancel and restore the targets you had when you started.</li>
 <li>Dragging over empty space without Shift clears targets.</li>
 <li>Optional token filters can limit marquee selection to hostile, neutral, friendly, or non-friendly tokens.</li>
 <li>Optional level filtering can limit marquee targeting to the currently viewed Scene Level when Foundry exposes one.</li>
@@ -108,7 +110,8 @@
 <hr />
 
 <h3 id="custom-cursors">Custom Cursors</h3>
-<p>Replace Foundry's default browser cursor with your own image for each cursor state.</p>
+<p>Closing <strong>Cursor Settings</strong> with unsaved edits lets you <strong>Keep Editing</strong> or <strong>Discard &amp; Close</strong>.</p>
+<p>Replace Foundry's default browser cursor with your own image for each cursor state. Each state is a tab in <strong>Cursor Settings</strong>:</p>
 <table>
 <thead>
 <tr>
@@ -126,11 +129,11 @@
 <td>Mouse is over a token or clickable Foundry UI control.</td>
 </tr>
 <tr>
-<td>Pressed / Held</td>
+<td>Pressed</td>
 <td>Primary mouse button is down during a default or clickable interaction, after press and before release/cancellation. Dragging keeps its separate cursor.</td>
 </tr>
 <tr>
-<td>Hover To Drag</td>
+<td>Grab</td>
 <td>Mouse is over draggable headers, rows, or drag sources.</td>
 </tr>
 <tr>
@@ -142,11 +145,11 @@
 <td>Mouse is over a window resize handle.</td>
 </tr>
 <tr>
-<td>Text Editing</td>
+<td>Text</td>
 <td>Mouse is over a text field or editor.</td>
 </tr>
 <tr>
-<td>Targeting</td>
+<td>Target</td>
 <td>Targeting tool is active.</td>
 </tr>
 <tr>
@@ -185,6 +188,7 @@
 <li>Custom cursor images are shared between players.</li>
 <li>Cursor size stays the same at any canvas zoom.</li>
 <li><strong>Shared Cursor Size</strong> controls the final on-screen size for remote cursors.</li>
+<li><strong>Shared Cursor Size</strong>, <strong>Show Shared Cursor Names (Overlay)</strong> and <strong>Built-In Foundry Cursor Elements</strong> are per-player settings: each player chooses how other people's cursors look on their own screen, so the GM's choices do not change what players see.</li>
 <li>Only cursors from players on the same scene are shown.</li>
 <li>Cursor images refresh when sharing is turned on after other players have already connected.</li>
 <li><strong>Cursor Sharing Mode</strong> can share your cursor, receive only, or fully hide your cursor from others.</li>
@@ -222,7 +226,7 @@
 <hr />
 
 <h3 id="gm-pull-ping-view">GM Pull Ping View</h3>
-<p>As GM, use <strong>Shift + hold left-click</strong> on the canvas to send a pull ping using <a href="https://foundryvtt.com/article/pings/">Foundry's normal ping gesture</a>. Choose <strong>Configure Settings &gt; Module Settings &gt; Show of Hands &gt; GM Pull Ping View</strong> to control the camera behavior for the world:</p>
+<p>As GM, use <strong>Shift + hold left-click</strong> on the canvas to send a pull ping using <a href="https://foundryvtt.com/article/pings/">Foundry's normal ping gesture</a>. Choose <strong>Game Settings &gt; Show of Hands: Targeting &amp; Cursors &gt; GM Pull Ping View</strong> to control the camera behavior for the world:</p>
 <table>
 <thead>
 <tr>
@@ -287,7 +291,7 @@
 <h3 id="more-details">More Details</h3>
 <details>
 <summary><strong>Idle identity fade-in</strong></summary>
-<p>When the hidden advanced <strong>Show Identity on Idle</strong> setting is enabled and some Foundry elements are hidden, those hidden elements fade in as a player's cursor fades out after going idle.</p>
+<p>When <strong>Show hidden Foundry identity on idle</strong> (in <strong>Advanced Settings</strong>) is enabled and some Foundry elements are hidden, those hidden elements fade in as a player's cursor fades out after going idle.</p>
 <table>
 <thead>
 <tr>
@@ -475,7 +479,7 @@ ShowOfHands.getDebugState()
 </blockquote>
 <ol start="3">
 <li>Enable the module in your world.</li>
-<li>Configure it under <strong>Module Settings &gt; Show of Hands</strong>.</li>
+<li>Configure it under <strong>Game Settings &gt; Show of Hands: Targeting &amp; Cursors</strong>.</li>
 </ol>
 <table>
 <thead>
@@ -487,7 +491,7 @@ ShowOfHands.getDebugState()
 <tbody>
 <tr>
 <td>Foundry VTT</td>
-<td>v14 only; verified on 14.367</td>
+<td>v14 only; verified on 14.371</td>
 </tr>
 </tbody>
 </table>
@@ -495,8 +499,8 @@ ShowOfHands.getDebugState()
 <div style="text-align: center;">
 <h2 id="compatibility">Compatibility</h2>
 </div>
-<p><strong>Module version:</strong> <code>14.2.5</code></p>
-<p><strong>Foundry VTT:</strong> v14 only; verified on <strong>14.367</strong>.</p>
+<p><strong>Module version:</strong> <code>14.2.6</code></p>
+<p><strong>Foundry VTT:</strong> v14 only; verified on <strong>14.371</strong>.</p>
 <p><strong>Game systems:</strong> works in any system; tested in <strong>dnd5e 5.3.3</strong>. Targeting, cursor styling, and cursor sharing work at the canvas and UI level and don't use dnd5e data.</p>
 <p><strong>Browsers:</strong> cursor customization relies on browser cursor image support. Keep cursor images at <code>128x128</code> or smaller for best compatibility.</p>
 <details>
@@ -661,6 +665,6 @@ You may <strong>NOT</strong> sell this module, bundle it within paid content suc
 </ul>
 <hr />
 <div style="text-align: center;">
-<p><strong>Author:</strong> <a href="https://github.com/GnollStack">GnollStack</a> - <strong>Compatibility:</strong> Foundry VTT v14 - <strong>Version:</strong> 14.2.5</p>
+<p><strong>Author:</strong> <a href="https://github.com/GnollStack">GnollStack</a> - <strong>Compatibility:</strong> Foundry VTT v14 - <strong>Version:</strong> 14.2.6</p>
 <p><a href="#show-of-hands">Back to Top</a></p>
 </div>

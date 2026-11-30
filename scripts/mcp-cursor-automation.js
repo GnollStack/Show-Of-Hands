@@ -100,8 +100,9 @@ export async function runCursorAutomation({
         }
     };
     function observeEmit(event, ...args) {
-        if (event === "userActivity" && args[0] === userId && args[1]?.cursor != null) {
-            observed.nativeCoordinates += 1;
+        if (event === "userActivity") {
+            const activity = args.length === 1 ? args[0] : (args[0] === userId ? args[1] : null);
+            if (activity?.cursor != null) observed.nativeCoordinates += 1;
         } else if (event === SOCKET_EVENT && args[0]?.userId === userId) {
             if (args[0].type === "cursorImage") observed.moduleImages += 1;
             if (args[0].type === "cursorMove") observed.moduleMoves += 1;

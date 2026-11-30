@@ -1,0 +1,169 @@
+{
+  "name": "player-settings-save",
+  "module": "show-of-hands",
+  "clients": [
+    {
+      "as": "gm"
+    },
+    {
+      "as": "player",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      }
+    }
+  ],
+  "steps": [
+    {
+      "on": "player",
+      "evaluate": {
+        "code": "const MODULE_ID = \"show-of-hands\";\nconst keys = [\"show-cursor-names\", \"shared-cursor-size\", \"foundry-cursor-display\"];\nreturn Object.fromEntries(keys.map(key => [key, game.settings.get(MODULE_ID, key)]));"
+      },
+      "saveAs": "saved"
+    },
+    {
+      "on": "player",
+      "evaluate": {
+        "code": "// The 2026-11-03 report was a player's first save: the bridge's client setting had never been stored, so the\n// form wrote it and its onChange ran the bridge's stop(), which wrote a world setting the player may not change.\n// Recreate that first save; the raw value goes back in cleanup without running the onChange again.\nconst KEY = \"foundry-mcp-bridge.pairingCredential\";\nconst value = localStorage.getItem(KEY);\nlocalStorage.removeItem(KEY);\nreturn { had: value !== null, value };"
+      },
+      "saveAs": "bridgeKey"
+    },
+    {
+      "on": "player",
+      "input": {
+        "actions": [
+          {
+            "type": "click",
+            "target": {
+              "selector": "#sidebar-tabs [data-tab=\"settings\"]"
+            }
+          },
+          {
+            "type": "click",
+            "target": {
+              "selector": "#settings button[data-app=\"configure\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "on": "player",
+      "wait": {
+        "op": "element",
+        "selector": "#settings-config button[data-tab=\"show-of-hands\"][data-group=\"categories\"]",
+        "count": {
+          "min": 1
+        },
+        "timeoutMs": 15000
+      }
+    },
+    {
+      "on": "player",
+      "input": {
+        "actions": [
+          {
+            "type": "click",
+            "target": {
+              "selector": "#settings-config button[data-tab=\"show-of-hands\"][data-group=\"categories\"]"
+            }
+          },
+          {
+            "type": "click",
+            "target": {
+              "selector": "input[name=\"show-of-hands.show-cursor-names\"]"
+            }
+          },
+          {
+            "type": "click",
+            "target": {
+              "selector": "range-picker[name=\"show-of-hands.shared-cursor-size\"] input[type=\"number\"]"
+            }
+          },
+          {
+            "type": "keys",
+            "press": [
+              "Control+A"
+            ]
+          },
+          {
+            "type": "type",
+            "text": "48"
+          },
+          {
+            "type": "keys",
+            "press": [
+              "Tab"
+            ]
+          },
+          {
+            "type": "click",
+            "target": {
+              "selector": "#settings-config button[type=\"submit\"]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "on": "player",
+      "wait": {
+        "op": "element",
+        "selector": "#settings-config",
+        "count": {
+          "equals": 0
+        },
+        "timeoutMs": 10000
+      }
+    },
+    {
+      "on": "player",
+      "expect": {
+        "op": "notifications",
+        "count": {
+          "equals": 0
+        }
+      }
+    },
+    {
+      "on": "player",
+      "evaluate": {
+        "code": "const MODULE_ID = \"show-of-hands\";\nconst names = game.settings.get(MODULE_ID, \"show-cursor-names\");\nconst size = game.settings.get(MODULE_ID, \"shared-cursor-size\");\nreturn { ok: names !== args.saved[\"show-cursor-names\"] && size === 48, names, size, errors: ui.notifications?.queue?.filter?.(n => n.type === \"error\").length ?? null };",
+        "args": {
+          "saved": {
+            "$var": "saved"
+          }
+        },
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      },
+      "saveAs": "after"
+    }
+  ],
+  "cleanup": [
+    {
+      "on": "player",
+      "evaluate": {
+        "code": "const MODULE_ID = \"show-of-hands\";\nfor (const [key, value] of Object.entries(args.saved ?? {})) await game.settings.set(MODULE_ID, key, value);\nreturn Object.fromEntries(Object.keys(args.saved ?? {}).map(key => [key, game.settings.get(MODULE_ID, key)]));",
+        "args": {
+          "saved": {
+            "$var": "saved"
+          }
+        }
+      }
+    },
+    {
+      "on": "player",
+      "evaluate": {
+        "code": "const KEY = \"foundry-mcp-bridge.pairingCredential\";\nif (args.bridgeKey?.had) localStorage.setItem(KEY, args.bridgeKey.value);\nelse localStorage.removeItem(KEY);\nreturn { restored: args.bridgeKey?.had ?? false };",
+        "args": {
+          "bridgeKey": {
+            "$var": "bridgeKey"
+          }
+        }
+      }
+    }
+  ]
+}
