@@ -17,6 +17,9 @@ export const CURSOR_SHARE_THROTTLE_MS = 33;
 export const CURSOR_FADE_TIMEOUT_MS = 5000;
 export const CURSOR_POINTER_SIZE = 16;
 export const CURSOR_SIZE_MAX = 128;
+export const CURSOR_HOTSPOT_MARGIN = 12;
+// A correction in artwork coordinates cannot exceed the raster diagonal.
+export const CURSOR_HOTSPOT_OFFSET_MAX = Math.ceil(CURSOR_SIZE_MAX * Math.SQRT2);
 // Hotspots are stored in source-image pixels, not in the final browser cursor
 // raster. Keep a generous safety ceiling so large source art can reach every
 // edge before it is reduced to CURSOR_SIZE_MAX at runtime.

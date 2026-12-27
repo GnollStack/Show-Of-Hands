@@ -136,7 +136,8 @@
 <hr />
 
 <h3 id="custom-cursors">Custom Cursors</h3>
-<p>Cursor Settings and Advanced Settings follow Foundry's application theme. Click the tip of your cursor in the preview to set its click point. Use the sliders for fine adjustments. Move over the light and dark test panels to try it against both backgrounds before saving.</p>
+<p>Cursor Settings and Advanced Settings follow Foundry's application theme. The enlarged preview shows a dashed line around your cursor image. Click the image or the blue margin to place the red dot. Drag it or use the arrow keys to move it one pixel at a time. For example, place the dot just beyond a pointing finger so you can see exactly what you're clicking.</p>
+<p>The margin allows up to 12 extra pixels on each side. It narrows as the cursor approaches the 128 px limit. Reduce the width or height if you need more room. Only the preview is magnified. Click either test panel to try the actual cursor and see where your click lands.</p>
 <p>To reuse a design, open the destination tab, choose a state under <strong>Copy from</strong> and click <strong>Copy here</strong>. The new state starts enabled and can be edited independently. <strong>Reset state</strong> resets just that tab. Both actions change the draft until you save.</p>
 <p>Open <strong>Profile tools</strong> to move or reset a profile.</p>
 <ul>
@@ -194,7 +195,7 @@
 </table>
 <p>Per-state customization includes FilePicker-backed image paths, click hotspot position, rotation from <code>0-359</code> degrees, width and height controls, aspect-ratio locking, state enablement, live preview, native fallback previews, and profile copy/reset controls. Hotspot sliders use the loaded source image's pixel dimensions, then scale that point with the image into the browser's 128px cursor limit. Show of Hands ships without cursor artwork; leave an image path empty to use Foundry's native cursor for that state.</p>
 <div style="text-align: center;">
-<a href="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png"><img width="760" height="740" alt="Light Cursor Settings window with a paw cursor, click point, shared name placement and two test panels" src="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png" style="max-width: 100%; height: auto;" loading="lazy" decoding="async" /></a>
+<a href="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png"><img width="760" height="740" alt="Cursor Settings in the light theme with the red click point above a paw in the blue margin, a separate shared name preview and two test panels" src="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png" style="max-width: 100%; height: auto;" loading="lazy" decoding="async" /></a>
 </div>
 <details>
 <summary><strong>Cursor configuration details</strong></summary>
@@ -203,7 +204,7 @@
 <ol>
 <li>Set an image by typing a path or using the Browse button to choose a file available to Foundry.</li>
 <li>Clear the image path to use Foundry's native cursor for that state.</li>
-<li>Click the preview or adjust the hotspot with X and Y sliders.</li>
+<li>Place the dot in the enlarged preview or use the Hotspot X and Y sliders to pick a source pixel.</li>
 <li>Rotate the cursor from <code>0-359</code> degrees.</li>
 <li>Resize it with width and height controls.</li>
 <li>Enable or disable non-default states.</li>

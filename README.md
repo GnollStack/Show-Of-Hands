@@ -141,7 +141,9 @@ Hold the middle mouse button and drag to target several tokens at once.
 
 ### Custom Cursors
 
-Cursor Settings and Advanced Settings follow Foundry's application theme. Click the tip of your cursor in the preview to set its click point. Use the sliders for fine adjustments. Move over the light and dark test panels to try it against both backgrounds before saving.
+Cursor Settings and Advanced Settings follow Foundry's application theme. The enlarged preview shows a dashed line around your cursor image. Click the image or the blue margin to place the red dot. Drag it or use the arrow keys to move it one pixel at a time. For example, place the dot just beyond a pointing finger so you can see exactly what you're clicking.
+
+The margin allows up to 12 extra pixels on each side. It narrows as the cursor approaches the 128 px limit. Reduce the width or height if you need more room. Only the preview is magnified. Click either test panel to try the actual cursor and see where your click lands.
 
 To reuse a design, open the destination tab, choose a state under **Copy from** and click **Copy here**. The new state starts enabled and can be edited independently. **Reset state** resets just that tab. Both actions change the draft until you save.
 
@@ -171,7 +173,7 @@ Per-state customization includes FilePicker-backed image paths, click hotspot po
 
 <div align="center">
 
-<img width="760" height="740" alt="Light Cursor Settings window with a paw cursor, click point, shared name placement and two test panels" src="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png" />
+<img width="760" height="740" alt="Cursor Settings in the light theme with the red click point above a paw in the blue margin, a separate shared name preview and two test panels" src="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png" />
 
 </div>
 
@@ -184,7 +186,7 @@ For each cursor state you can:
 
 1. Set an image by typing a path or using the Browse button to choose a file available to Foundry.
 2. Clear the image path to use Foundry's native cursor for that state.
-3. Click the preview or adjust the hotspot with X and Y sliders.
+3. Place the dot in the enlarged preview or use the Hotspot X and Y sliders to pick a source pixel.
 4. Rotate the cursor from `0-359` degrees.
 5. Resize it with width and height controls.
 6. Enable or disable non-default states.

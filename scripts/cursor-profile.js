@@ -14,6 +14,8 @@ export function profileFromForm(data) {
             image: read('image') ?? '',
             hotspotX: parseInt(read('hotspotX'), 10) || 0,
             hotspotY: parseInt(read('hotspotY'), 10) || 0,
+            hotspotOffsetX: Number(read('hotspotOffsetX')) || 0,
+            hotspotOffsetY: Number(read('hotspotOffsetY')) || 0,
             rotation: parseInt(read('rotation'), 10) || 0,
             width: parseInt(read('width'), 10) || 0,
             height: parseInt(read('height'), 10) || 0,
@@ -53,7 +55,7 @@ export function validatePortableProfile(profile) {
     }
     for (const key of CURSOR_STATE_KEYS) {
         const state = profile.cursorStates[key];
-        if (!onlyKeys(state, ['image','enabled','hotspotX','hotspotY','rotation','width','height'])
+        if (!onlyKeys(state, ['image','enabled','hotspotX','hotspotY','hotspotOffsetX','hotspotOffsetY','rotation','width','height'])
             || ![state.hotspotX,state.hotspotY,state.rotation,state.width,state.height].every(Number.isInteger)) {
             throw new Error("Invalid cursor fields for " + key + ".");
         }

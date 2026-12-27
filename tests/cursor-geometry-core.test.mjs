@@ -7,6 +7,9 @@ import {
     computeCursorProcessingGeometry,
     computeCursorPreviewGeometry,
     computeCursorSourceHotspotBounds,
+    cursorMargins,
+    cursorPlacement,
+    placeCursorPoint,
     computeResizeOutput,
     computeRotationOutput,
     computeOverlayNamePlacement,
@@ -18,6 +21,40 @@ function closeTo(actual, expected, eps = 1e-9) {
 }
 
 // --- computeCursorDisplaySize ---
+
+test('every edge of the placement area is reachable without changing the art or exceeding 128px', () => {
+    for (const [nw, nh, w, h] of [[1500, 1500, 48, 48], [512, 128, 0, 0], [120, 127, 0, 0], [1, 1, 39, 60], [20, 300, 60, 0]]) {
+        for (let angle = 0; angle < 360; angle++) {
+            const at = (x, y) => computeCursorPreviewGeometry(nw, nh, w, h, x, y, angle);
+            const art = at(0, 0);
+            const { marginX, marginY } = cursorMargins(art);
+            assert.equal(marginX, Math.min(12, 128 - art.width));
+            assert.equal(marginY, Math.min(12, 128 - art.height));
+            for (const [x, y] of [[-marginX, -marginY], [art.width - 1 + marginX, art.height - 1 + marginY],
+                [0, art.height - 1], [art.width - 1, 0], [Math.floor(art.width / 2), Math.floor(art.height / 2)]]) {
+                const state = placeCursorPoint(art, nw, nh, x, y);
+                const p = cursorPlacement(at(state.hotspotX, state.hotspotY), state);
+                assert.ok(p.width <= 128 && p.height <= 128);
+                assert.equal(p.width - Math.abs(p.padX), art.width);
+                assert.equal(p.height - Math.abs(p.padY), art.height);
+                assert.ok(p.hotspotX >= 0 && p.hotspotX < p.width && p.hotspotY >= 0 && p.hotspotY < p.height);
+                assert.equal(p.hotspotX - p.left, x || 0);
+                assert.equal(p.hotspotY - p.top, y || 0);
+            }
+        }
+    }
+});
+
+test('placement follows rotation and clamps independently at each browser limit', () => {
+    const zero = computeCursorPreviewGeometry(50, 30, 0, 0, 0, 0);
+    const offset = placeCursorPoint(zero, 50, 30, 25, -20);
+    const turned = computeCursorPreviewGeometry(50, 30, 0, 0, offset.hotspotX, offset.hotspotY, 90);
+    const p = cursorPlacement(turned, offset);
+    assert.deepEqual([p.x, p.y, p.width, p.height], [41, 25, 42, 50]);
+    const capped = cursorPlacement(computeCursorPreviewGeometry(128, 119, 0, 0, 0, 0),
+        { hotspotOffsetX: -20, hotspotOffsetY: -25 });
+    assert.deepEqual([capped.x, capped.y, capped.width, capped.height], [0, -9, 128, 128]);
+});
 
 test('source hotspot bounds follow the loaded image instead of the 128px output cap', () => {
     assert.deepEqual(computeCursorSourceHotspotBounds(512, 300), { maxX: 511, maxY: 299 });

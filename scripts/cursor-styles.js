@@ -14,7 +14,7 @@ import {
     debugLog
 } from './constants.js';
 import { getUserCursorConfig } from './settings.js';
-import { computeCursorProcessingGeometry } from './cursor-geometry-core.js';
+import { computeCursorProcessingGeometry, cursorPlacement } from './cursor-geometry-core.js';
 
 export const CURSOR_IMAGE_LOAD_TIMEOUT_MS = 10_000;
 
@@ -216,14 +216,15 @@ function buildCursorUrl(value) {
     return `url(${serializeCssString(value)})`;
 }
 
-function processLoadedCursor(img, hotspotX, hotspotY, degrees, targetWidth, targetHeight) {
+function processLoadedCursor(img, hotspotX, hotspotY, degrees, targetWidth, targetHeight, offsets = {}) {
     const naturalWidth = Number(img?.naturalWidth || img?.width || 0);
     const naturalHeight = Number(img?.naturalHeight || img?.height || 0);
     const hasRotation = degrees && degrees !== 0;
     const hasResize = targetWidth > 0 || targetHeight > 0;
     const exceedsCursorCap = naturalWidth > CURSOR_SIZE_MAX || naturalHeight > CURSOR_SIZE_MAX;
     const hotspotNeedsClamp = hotspotX < 0 || hotspotY < 0 || hotspotX >= naturalWidth || hotspotY >= naturalHeight;
-    if (!hasRotation && !hasResize && !exceedsCursorCap && !hotspotNeedsClamp) return null;
+    if (!hasRotation && !hasResize && !exceedsCursorCap && !hotspotNeedsClamp
+        && !offsets.hotspotOffsetX && !offsets.hotspotOffsetY) return null;
     if (!(naturalWidth > 0) || !(naturalHeight > 0)) return null;
 
     const out = computeCursorProcessingGeometry(
@@ -236,55 +237,40 @@ function processLoadedCursor(img, hotspotX, hotspotY, degrees, targetWidth, targ
         degrees,
         CURSOR_SIZE_MAX
     );
-    const displayW = out.displayWidth;
-    const displayH = out.displayHeight;
-
-    if (!hasRotation) {
-        debugLog("cursor", `getRotatedCursor: resize only -> ${out.width}x${out.height}, hotspot=(${out.hotspotX},${out.hotspotY})`);
-
-        const canvas = document.createElement("canvas");
-        canvas.width = out.width;
-        canvas.height = out.height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-        ctx.drawImage(img, 0, 0, out.width, out.height);
-
-        return { dataUrl: canvas.toDataURL("image/png"), hotspotX: out.hotspotX, hotspotY: out.hotspotY };
-    }
-
-    if (out.scale < 1) {
-        debugLog("cursor", `getRotatedCursor: rotated size exceeds ${CURSOR_SIZE_MAX}px, scaling by ${out.scale.toFixed(3)}`);
-    }
-
+    const point = cursorPlacement(out, offsets);
     const canvas = document.createElement("canvas");
-    canvas.width = out.width;
-    canvas.height = out.height;
+    canvas.width = point.width;
+    canvas.height = point.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    ctx.translate(out.width / 2, out.height / 2);
-    ctx.scale(out.scale, out.scale);
-    ctx.rotate(out.rad);
-    ctx.drawImage(img, -displayW / 2, -displayH / 2, displayW, displayH);
-
-    debugLog("cursor", `getRotatedCursor: final size=${out.width}x${out.height}, hotspot=(${out.hotspotX},${out.hotspotY})`);
+    // Translate the existing raster without shrinking or recentering the art.
+    if (hasRotation) {
+        ctx.translate(point.left + out.width / 2, point.top + out.height / 2);
+        ctx.scale(out.scale, out.scale);
+        ctx.rotate(out.rad);
+        ctx.drawImage(img, -out.displayWidth / 2, -out.displayHeight / 2, out.displayWidth, out.displayHeight);
+    } else {
+        ctx.drawImage(img, point.left, point.top, out.width, out.height);
+    }
 
     return {
         dataUrl: canvas.toDataURL("image/png"),
-        hotspotX: out.hotspotX,
-        hotspotY: out.hotspotY
+        hotspotX: point.hotspotX,
+        hotspotY: point.hotspotY,
+        ...(point.padX || point.padY ? { padding: { x: point.padX, y: point.padY } } : {})
     };
 }
 
-export async function getRotatedCursor(imageSrc, hotspotX, hotspotY, degrees, targetWidth = 0, targetHeight = 0) {
+export async function getRotatedCursor(imageSrc, hotspotX, hotspotY, degrees, targetWidth = 0, targetHeight = 0, offsets = {}) {
     const img = await loadImage(imageSrc);
-    return processLoadedCursor(img, hotspotX, hotspotY, degrees, targetWidth, targetHeight);
+    return processLoadedCursor(img, hotspotX, hotspotY, degrees, targetWidth, targetHeight, offsets);
 }
 
 // The editor uses the same rasterizer, offsets and CSS escaping on an already
 // loaded preview. Never commit a trial cursor to the document's root styles.
 export function cursorValueFromImage(img, state, fallback) {
-    const processed = processLoadedCursor(img, state.hotspotX, state.hotspotY, state.rotation, state.width, state.height);
+    const processed = processLoadedCursor(img, state.hotspotX, state.hotspotY, state.rotation, state.width, state.height, state);
     const { hotspotX, hotspotY } = processed ?? state;
     return buildCursorUrl(processed?.dataUrl ?? state.image) + ' ' + hotspotX + ' ' + hotspotY + ', ' + fallback;
 }

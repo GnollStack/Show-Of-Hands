@@ -231,6 +231,13 @@ test('oversized untransformed cursor art is rasterized to the browser cap with a
         assert.equal(canvases[0].height, 64);
         assert.equal(canvases[0].drawCalls.length, 1);
         assert.deepEqual(canvases[0].drawCalls[0].slice(-2), [128, 64]);
+
+        const outside = await getRotatedCursor('oversized.png', 0, 127, 0, 48, 48,
+            { hotspotOffsetX: -7, hotspotOffsetY: 6 });
+        assert.deepEqual([canvases[1].width, canvases[1].height], [55, 54]);
+        assert.deepEqual(canvases[1].drawCalls[0].slice(1), [7, 0, 48, 48]);
+        assert.deepEqual(outside, { dataUrl: 'data:image/png;base64,processed',
+            hotspotX: 0, hotspotY: 53, padding: { x: -7, y: 6 } });
     } finally {
         globalThis.document = previous.document;
         globalThis.game = previous.game;

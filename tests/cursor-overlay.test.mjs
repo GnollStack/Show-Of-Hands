@@ -207,6 +207,35 @@ async function withSharingEnvironment(name, run) {
     }
 }
 
+test('a pending padded cursor keeps its click anchor, art size and name center at each viewer size', async () => {
+    await withSharingEnvironment('padded', async ({ sharing, overlay, receive, images, move, cursorParent, tick }) => {
+        globalThis.PIXI.Texture = { from: img => img };
+        globalThis.PIXI.Sprite = class extends FakeContainer {
+            anchor = { set(x, y) { this.x = x; this.y = y; } };
+        };
+        sharing.startCursorSharing(false);
+        overlay.updateOverlaySetting('showNames', true);
+        receive({ type: 'cursorImage', imageDataUrl: makeValidPngDataUrl(52, 55),
+            hotspotX: 0, hotspotY: 54, padding: { x: -4, y: 7 },
+            namePosition: 'custom', nameOffset: { x: 0, y: 1 } });
+        move();
+        const img = images.at(-1);
+        Object.assign(img, { naturalWidth: 52, naturalHeight: 55 });
+        img.onload();
+        const [art, label] = cursorParent.children.find(child => child.name === 'ttb-cursor-sharing').children[0].children;
+        for (const size of [16, 128]) {
+            overlay.updateOverlaySetting('cursorSize', size);
+            tick();
+            assert.equal(art.scale.x, size / 48);
+            assert.equal(art.children[0].anchor.y, 54 / 55);
+            assert.ok(Math.abs(label.position.x - 28 * size / 48) < 1e-6);
+            assert.ok(Math.abs(label.position.y - (16 - 30 * size / 48)) < 1e-6);
+        }
+        overlay.updateOverlaySetting('cursorSize', 16);
+        overlay.updateOverlaySetting('showNames', false);
+    });
+});
+
 test('GM emphasis follows the authenticated user and scales only their artwork', async () => {
     await withSharingEnvironment('gm-size', async ({ sharing, overlay, remote, move, cursorParent, tick }) => {
         sharing.startCursorSharing(false);

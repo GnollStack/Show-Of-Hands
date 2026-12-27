@@ -35,6 +35,21 @@ test('profile exchange round-trips draft fields without user IDs, preferences or
     assert.ok(!('targetUserId' in read) && !('cursor-sharing-mode' in read));
 });
 
+test('profile exchange keeps rotated point adjustments, reads older drafts and rejects invalid offsets', async () => {
+    const draft = profileFromForm({ 'states.default.image': 'icons/hand.webp',
+        'states.default.hotspotOffsetX': '-4.1234', 'states.default.hotspotOffsetY': '7' });
+    const roundTrip = () => readProfileFile(new Blob([JSON.stringify(draft)]));
+    assert.deepEqual(await roundTrip(), draft);
+    assert.equal(draft.cursorStates.default.hotspotOffsetX, -4.1234);
+    delete draft.cursorStates.default.hotspotOffsetX;
+    delete draft.cursorStates.default.hotspotOffsetY;
+    assert.deepEqual(await roundTrip(), draft);
+    for (const value of [null, '12', true, {}, 500, -10000]) {
+        draft.cursorStates.default.hotspotOffsetX = value;
+        await assert.rejects(roundTrip(), /hotspotOffsetX/);
+    }
+});
+
 test('malformed, oversized, external or incompatible profile files are rejected before preview', async () => {
     await assert.rejects(readProfileFile({size: MAX_PROFILE_BYTES + 1, text() { assert.fail(); }}), /128 KB/);
     await assert.rejects(readProfileFile(new Blob(['{'])), /valid JSON/);

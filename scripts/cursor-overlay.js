@@ -10,6 +10,7 @@ import { canBroadcastVisibleCursor } from './foundry-permissions.js';
 import {
     MAX_CURSOR_IMAGE_DIMENSION,
     getCursorImageDataUrlDimensions,
+    isValidCursorPadding,
     isSocketMessageForCurrentView,
     isValidCursorImageDimensions
 } from './socket-messages.js';
@@ -186,7 +187,7 @@ export function updateRemoteCursor(userId, worldX, worldY, { source = "module" }
     }
 }
 
-export function updateRemoteCursorImage(userId, imageDataUrl, hotspotX, hotspotY, playerName, namePosition, nameOffset) {
+export function updateRemoteCursorImage(userId, imageDataUrl, hotspotX, hotspotY, playerName, namePosition, nameOffset, padding) {
     if (userId === game.user.id) return;
 
     _ensureOverlayContainer(false);
@@ -194,7 +195,7 @@ export function updateRemoteCursorImage(userId, imageDataUrl, hotspotX, hotspotY
     if (!_container || !entry) {
         // Image data can arrive before movement creates the PIXI entry. Park it
         // so the first real cursor gets the right art.
-        _pendingImages.set(userId, { imageDataUrl, hotspotX, hotspotY, playerName, namePosition, nameOffset });
+        _pendingImages.set(userId, { imageDataUrl, hotspotX, hotspotY, playerName, namePosition, nameOffset, padding });
         const pendingPosition = _pendingPositions.get(userId);
         if (pendingPosition) updateRemoteCursor(userId, pendingPosition.x, pendingPosition.y, { source: MOVEMENT_SOURCE_NATIVE });
         return;
@@ -210,7 +211,7 @@ export function updateRemoteCursorImage(userId, imageDataUrl, hotspotX, hotspotY
     entry.hotspotX = hotspotX;
     entry.hotspotY = hotspotY;
 
-    _applyCursorImage(entry, imageDataUrl, hotspotX, hotspotY);
+    _applyCursorImage(entry, imageDataUrl, hotspotX, hotspotY, padding);
 }
 
 /** Refresh an existing overlay after a remote User name or color update. */
@@ -368,7 +369,7 @@ function _getOrCreateCursor(userId) {
         _setCursorLabel(entry, game.users?.get?.(userId)?.name ?? pending.playerName);
         if (pending.namePosition) entry.namePosition = pending.namePosition;
         if (pending.nameOffset) entry.nameOffset = pending.nameOffset;
-        _applyCursorImage(entry, pending.imageDataUrl, pending.hotspotX, pending.hotspotY);
+        _applyCursorImage(entry, pending.imageDataUrl, pending.hotspotX, pending.hotspotY, pending.padding);
         _pendingImages.delete(userId);
     }
 
@@ -411,12 +412,13 @@ function _useCursorImageFallback(entry) {
     entry.nameDirty = true;
 }
 
-function _applyCursorImage(entry, imageDataUrl, hotspotX, hotspotY) {
+function _applyCursorImage(entry, imageDataUrl, hotspotX, hotspotY, padding) {
     if (!entry.container || entry.container.destroyed) return;
 
     const imageLoadId = ++_imageLoadSerial;
     _cancelCursorImageLoad(entry);
     entry.imageLoadId = imageLoadId;
+    entry.padding = padding;
     entry.imageDataUrl = imageDataUrl;
     entry.hotspotX = hotspotX;
     entry.hotspotY = hotspotY;
@@ -456,7 +458,7 @@ function _applyCursorImage(entry, imageDataUrl, hotspotX, hotspotY) {
 
         const width = Number(img.naturalWidth || img.width);
         const height = Number(img.naturalHeight || img.height);
-        if (!isValidCursorImageDimensions(width, height)) {
+        if (!isValidCursorImageDimensions(width, height) || !isValidCursorPadding(padding, width, height, hotspotX, hotspotY)) {
             failLoad(`Rejected shared cursor image outside 1-${MAX_CURSOR_IMAGE_DIMENSION}px bounds`);
             return;
         }
@@ -478,7 +480,8 @@ function _applyCursorImage(entry, imageDataUrl, hotspotX, hotspotY) {
             entry.arrow.visible = false;
             entry.imageWidth = width;
             entry.imageHeight = height;
-            entry.baseSize = Math.max(width, height) || CURSOR_POINTER_SIZE;
+            // Only the unpadded image controls the viewer's cursor size.
+            entry.baseSize = Math.max(width - Math.abs(padding?.x ?? 0), height - Math.abs(padding?.y ?? 0));
             entry.nameDirty = true;
             _cancelCursorImageLoad(entry, { abort: false });
         } catch (error) {
@@ -585,6 +588,7 @@ function _queuePendingImagesFromEntries() {
             imageDataUrl: entry.imageDataUrl ?? null,
             hotspotX: entry.hotspotX ?? 0,
             hotspotY: entry.hotspotY ?? 0,
+            padding: entry.padding,
             playerName: entry.playerName,
             namePosition: entry.namePosition,
             nameOffset: entry.nameOffset
@@ -743,8 +747,10 @@ function _tick() {
                     hasSprite,
                     spriteWidth: hasSprite ? (entry.imageWidth || entry.sprite.texture?.width || 0) * artScale : 0,
                     spriteHeight: hasSprite ? (entry.imageHeight || entry.sprite.texture?.height || 0) * artScale : 0,
-                    spriteAnchorX: hasSprite ? entry.sprite.anchor.x : 0,
-                    spriteAnchorY: hasSprite ? entry.sprite.anchor.y : 0
+                    // The center of the artwork differs from the center of a
+                    // padded texture by half its signed padding.
+                    spriteAnchorX: hasSprite ? entry.sprite.anchor.x + (entry.padding?.x ?? 0) / (2 * entry.imageWidth) : 0,
+                    spriteAnchorY: hasSprite ? entry.sprite.anchor.y + (entry.padding?.y ?? 0) / (2 * entry.imageHeight) : 0
                 });
                 if (placement) {
                     entry.text.anchor.set(placement.anchorX, placement.anchorY);

@@ -188,15 +188,28 @@ button.soh-private-badge {
 .ttb-cursor-config .ttb-editor {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-    margin-top: 12px;
+    gap: 10px 16px;
+    margin-top: 10px;
 }
-.ttb-cursor-config .ttb-preview-container { min-width: 0; }
+.ttb-cursor-config .ttb-preview-container { display: contents; }
+.ttb-cursor-config .ttb-point-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+.ttb-cursor-config .ttb-point-value {
+    font-size: var(--font-size-13, 13px);
+    font-variant-numeric: tabular-nums;
+    color: var(--ttb-muted);
+}
 .ttb-cursor-config .ttb-preview-stage {
     display: grid;
     place-items: center;
-    min-height: 158px;
-    padding: 20px 4px 28px;
+    min-height: 206px;
+    padding: 10px;
     border: 1px solid var(--ttb-edge);
     border-radius: 6px;
     background-color: var(--ttb-tint);
@@ -209,30 +222,74 @@ button.soh-private-badge {
     width: 16px;
     height: 16px;
 }
-.ttb-cursor-config .ttb-preview-img {
-    display: block;
+.ttb-cursor-config .ttb-point-area {
+    --wash: light-dark(#399bc33d, #75c6ff38);
+    --band: linear-gradient(var(--wash), var(--wash));
+    background:
+        var(--band) left / var(--pad-x) 100% no-repeat,
+        var(--band) right / var(--pad-x) 100% no-repeat,
+        var(--band) top / calc(100% - 2 * var(--pad-x)) var(--pad-y) no-repeat,
+        var(--band) bottom / calc(100% - 2 * var(--pad-x)) var(--pad-y) no-repeat;
+    position: relative;
+    cursor: crosshair !important;
+    touch-action: none;
+    outline: 1px solid light-dark(#477485ad, #97c9e4b0);
+    border-radius: 3px;
+}
+.ttb-cursor-config .ttb-point-area:focus-visible {
+    outline: 2px solid var(--ttb-mark);
+    outline-offset: 4px;
+}
+.ttb-cursor-config .ttb-art-bounds {
+    position: absolute;
+    inset: var(--pad-y) var(--pad-x);
+    pointer-events: none;
+    outline: 1px dashed light-dark(#405961, #c6dce8);
+    outline-offset: 0;
+}
+.ttb-cursor-config .ttb-point-area.at-limit:not(:focus-visible) { outline: none; }
+.ttb-cursor-config :is(.ttb-preview-img,.ttb-name-art) {
+    position: absolute;
+    pointer-events: none;
     image-rendering: pixelated;
     max-width: none;
     max-height: none;
     border: 0;
     border-radius: 0;
-    cursor: crosshair !important;
 }
-.ttb-cursor-config .ttb-hotspot-dot {
+.ttb-cursor-config .ttb-point-area,
+.ttb-cursor-config .ttb-art-bounds { box-sizing: border-box; }
+.ttb-cursor-config :is(.ttb-hotspot-dot,.ttb-test-mark) {
     position: absolute;
-    width: 6px;
-    height: 6px;
+    width: 10px;
+    height: 10px;
+    transform: translate(-50%, -50%);
     border-radius: 50%;
-    border: 1px solid white;
+    border: 2px solid white;
     background: #e51522;
     box-shadow: 0 0 2px 1px #0009;
     pointer-events: none;
 }
-.ttb-cursor-config .ttb-preview-label { text-align: center; }
-.ttb-cursor-config .ttb-preview-container:not(.has-art) .ttb-preview-label,
-.ttb-cursor-config .ttb-preview-container:not(.has-art):not(:has(.ttb-name-drag-label)) { display: none; }
-.ttb-cursor-config .ttb-tab-content:not([data-tab="default"]) .ttb-editor:has(.ttb-preview-container:not(.has-art)) {
-    grid-template-columns: minmax(0, 1fr);
+.ttb-cursor-config .ttb-hotspot-dot {
+    cursor: grab !important;
+    pointer-events: auto;
+}
+.ttb-cursor-config .ttb-point-area:active { cursor: grabbing !important; }
+.ttb-cursor-config .ttb-preview-container:not(.has-art) .ttb-point-editor,
+.ttb-cursor-config :is(.ttb-test-mark,.ttb-name-art)[hidden] { display: none; }
+.ttb-cursor-config .ttb-editor:has(.ttb-preview-container:not(.has-art)) .ttb-adjustments {
+    grid-column: 1 / -1;
+}
+.ttb-cursor-config .ttb-name-panel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.ttb-cursor-config .ttb-name-panel .ttb-preview-stage {
+    min-height: 90px;
+    padding: 8px;
 }
 .ttb-cursor-config .ttb-name-drag-label {
     position: absolute;
@@ -251,15 +308,16 @@ button.soh-private-badge {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
-    margin-top: 10px;
+    align-content: center;
 }
-.ttb-cursor-config .ttb-preset-label { grid-column: 1 / -1; font-weight: 600; }
+.ttb-cursor-config .ttb-preset-label { grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
 .ttb-cursor-config .ttb-name-preset { font-size: var(--font-size-13, 13px); }
 .ttb-cursor-config .ttb-try-cursor {
+    position: relative;
     display: flex;
     border-radius: 5px;
     border: 1px solid var(--ttb-edge);
-    margin-top: 12px;
+    margin-top: 9px;
     overflow: hidden;
     user-select: none;
     cursor: var(--ttb-trial, var(--ttb-trial-native)) !important;
@@ -269,7 +327,7 @@ button.soh-private-badge {
     flex: 1;
     text-align: center;
     font-size: var(--font-size-13, 13px);
-    padding: 17px 3px;
+    padding: 12px 3px;
     background: var(--color-light-2);
     color: var(--color-dark-2);
     pointer-events: none;
@@ -279,7 +337,9 @@ button.soh-private-badge {
     color: var(--color-light-2);
 }
 .ttb-cursor-config .ttb-trial-hint:empty { display: none; }
-.ttb-cursor-config .ttb-adjustments .ttb-form-group { margin-bottom: 8px; }
+.ttb-cursor-config .ttb-adjustments .ttb-form-group { margin-bottom: 5px; }
+.ttb-cursor-config .ttb-adjustments input[type="range"] { display: block; height: 24px; }
+.ttb-cursor-config .ttb-sheet-footer { margin-top: 8px; }
 .ttb-cursor-config .ttb-adjustments .ttb-form-group label,
 .ttb-advanced .ttb-form-group label[for="ttb-shared-cursor-opacity"] {
     display: flex;
@@ -345,6 +405,7 @@ button.soh-private-badge {
 @container soh (max-width: 530px) {
     .ttb-cursor-config .ttb-editor,
     .ttb-advanced .ttb-filters { grid-template-columns: minmax(0, 1fr); }
+    .ttb-cursor-config .ttb-name-panel { grid-row: 3; }
     .ttb-advanced .ttb-filters .ttb-form-group {
         display: grid;
         grid-template-columns: 35% minmax(0, 1fr);
@@ -353,6 +414,7 @@ button.soh-private-badge {
     }
 }
 @container soh (max-width: 435px) {
+    .ttb-cursor-config .ttb-name-panel { grid-template-columns: minmax(0, 1fr); gap: 6px; }
     .ttb-advanced .ttb-shared-options,
     .ttb-advanced .ttb-user-visibility-list { grid-template-columns: minmax(0, 1fr); }
     .ttb-advanced .ttb-marquee-style { grid-template-columns: auto 1fr; }

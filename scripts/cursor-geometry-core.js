@@ -6,7 +6,7 @@
  * both the tests and the live cursor rendering rely on these numbers.
  */
 
-import { CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, NAME_POSITION_PRESETS } from './constants.js';
+import { CURSOR_HOTSPOT_MARGIN, CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, NAME_POSITION_PRESETS } from './constants.js';
 
 /**
  * Return the largest selectable source-pixel coordinate for each image axis.
@@ -180,7 +180,7 @@ export function computeCursorPreviewGeometry(
 
 // Undo the displayed rotation around the preview center before converting
 // to source pixels. The client rect may itself be scaled by the application.
-export function pickSourceHotspot(preview, rect, clientX, clientY, naturalW, naturalH) {
+export function pickSourceHotspot(preview, rect, clientX, clientY, naturalW, naturalH, nearest = false) {
     if (!(rect.width > 0 && rect.height > 0 && naturalW > 0 && naturalH > 0)) return null;
     const x = ((clientX - rect.left) / rect.width - 0.5) * preview.width;
     const y = ((clientY - rect.top) / rect.height - 0.5) * preview.height;
@@ -188,9 +188,54 @@ export function pickSourceHotspot(preview, rect, clientX, clientY, naturalW, nat
     const sin = Math.sin(preview.rad ?? 0);
     const u = (x * cos + y * sin) / preview.imageWidth + 0.5;
     const v = (y * cos - x * sin) / preview.imageHeight + 0.5;
-    if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
+    if (!nearest && !(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
     const { maxX, maxY } = computeCursorSourceHotspotBounds(naturalW, naturalH);
-    return { x: Math.min(maxX, Math.round(u * naturalW)), y: Math.min(maxY, Math.round(v * naturalH)) };
+    return { x: Math.max(0, Math.min(maxX, Math.round(u * naturalW))), y: Math.max(0, Math.min(maxY, Math.round(v * naturalH))) };
+}
+
+// Keep the artwork at its normal processed size. Only one side of each axis
+// needs padding, so all spare pixels are available in either direction.
+export function cursorMargins({ width, height }) {
+    const room = size => Math.max(0, Math.min(CURSOR_HOTSPOT_MARGIN, CURSOR_SIZE_MAX - size));
+    return { marginX: room(width), marginY: room(height) };
+}
+
+// Offsets are in rendered pixels along the unrotated art's axes. Existing
+// source-pixel hotspots keep their exact behavior when both offsets are zero.
+export function cursorPlacement(art, { hotspotOffsetX = 0, hotspotOffsetY = 0 } = {}) {
+    const { marginX, marginY } = cursorMargins(art);
+    const cos = Math.cos(art.rad ?? 0), sin = Math.sin(art.rad ?? 0);
+    const axis = (v, size, margin) => Math.min(size - 1 + margin, Math.max(-margin, Math.round(v))) || 0;
+    const x = axis(art.hotspotX + hotspotOffsetX * cos - hotspotOffsetY * sin, art.width, marginX);
+    const y = axis(art.hotspotY + hotspotOffsetX * sin + hotspotOffsetY * cos, art.height, marginY);
+    const padX = x - Math.max(0, Math.min(art.width - 1, x));
+    const padY = y - Math.max(0, Math.min(art.height - 1, y));
+    const left = Math.max(0, -padX), top = Math.max(0, -padY);
+    return {
+        x, y, marginX, marginY, left, top, padX, padY,
+        width: art.width + Math.abs(padX), height: art.height + Math.abs(padY),
+        hotspotX: x + left, hotspotY: y + top
+    };
+}
+
+// First find the closest source pixel for the two existing sliders. Retain
+// the residual so the dot can reach the margin, transparent rotated corners,
+// and pixels between source samples on an enlarged image.
+export function placeCursorPoint(art, naturalW, naturalH, x, y) {
+    const { marginX, marginY } = cursorMargins(art);
+    x = Math.min(art.width - 1 + marginX, Math.max(-marginX, Math.round(x)));
+    y = Math.min(art.height - 1 + marginY, Math.max(-marginY, Math.round(y)));
+    const rect = { left: 0, top: 0, width: art.width, height: art.height };
+    const source = pickSourceHotspot(art, rect, x, y, naturalW, naturalH, true);
+    const base = computeCursorProcessingGeometry(naturalW, naturalH, art.displayWidth, art.displayHeight,
+        source.x, source.y, (art.rad ?? 0) * 180 / Math.PI);
+    const dx = x - base.hotspotX, dy = y - base.hotspotY;
+    const cos = Math.cos(art.rad ?? 0), sin = Math.sin(art.rad ?? 0);
+    return {
+        hotspotX: source.x, hotspotY: source.y,
+        hotspotOffsetX: Number((dx * cos + dy * sin).toFixed(4)),
+        hotspotOffsetY: Number((dy * cos - dx * sin).toFixed(4))
+    };
 }
 
 /**

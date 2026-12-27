@@ -1,8 +1,8 @@
-import { CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, CURSOR_STATE_KEYS } from './constants.js';
+import { CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, CURSOR_HOTSPOT_OFFSET_MAX, CURSOR_STATE_KEYS } from './constants.js';
 import { SETTING_CHOICES, SETTING_DEFINITIONS, SETTING_KEYS, SETTING_RANGES } from './settings.js';
 import { normalizeRect, rectIntersectsBounds, computeMarqueeTargetUpdate } from './marquee-core.js';
 import { computeFitZoom, clampCanvasZoom } from './gm-pull-view.js';
-import { computeCursorDisplaySize, computeCursorPreviewGeometry, computeResizeOutput, computeRotationOutput, computeOverlayNamePlacement, stepCursorLerp, pickSourceHotspot } from './cursor-geometry-core.js';
+import { computeCursorDisplaySize, computeCursorPreviewGeometry, computeResizeOutput, computeRotationOutput, computeOverlayNamePlacement, stepCursorLerp, pickSourceHotspot, cursorPlacement, placeCursorPoint } from './cursor-geometry-core.js';
 
 export const DIAGNOSTICS_API_VERSION = 1;
 
@@ -227,6 +227,10 @@ export function validateCursorConfig(config) {
 
         validateNumericRange(errors, `${path}.hotspotX`, state.hotspotX, 0, HOTSPOT_MAX);
         validateNumericRange(errors, `${path}.hotspotY`, state.hotspotY, 0, HOTSPOT_MAX);
+        for (const field of ["hotspotOffsetX", "hotspotOffsetY"]) {
+            if (state[field] !== undefined) validateNumericRange(errors, `${path}.${field}`, state[field],
+                -CURSOR_HOTSPOT_OFFSET_MAX, CURSOR_HOTSPOT_OFFSET_MAX);
+        }
         validateNumericRange(errors, `${path}.rotation`, state.rotation, 0, 359);
         validateNumericRange(errors, `${path}.width`, state.width, 1, CURSOR_SIZE_MAX, { allowZero: true });
         validateNumericRange(errors, `${path}.height`, state.height, 1, CURSOR_SIZE_MAX, { allowZero: true });
@@ -271,6 +275,8 @@ function summarizeStateForComparison(state) {
         image: typeof state.image === "string" ? state.image : null,
         hotspotX: isFiniteNumber(state.hotspotX) ? state.hotspotX : null,
         hotspotY: isFiniteNumber(state.hotspotY) ? state.hotspotY : null,
+        hotspotOffsetX: state.hotspotOffsetX ?? 0,
+        hotspotOffsetY: state.hotspotOffsetY ?? 0,
         rotation: isFiniteNumber(state.rotation) ? state.rotation : null,
         width: isFiniteNumber(state.width) ? state.width : null,
         height: isFiniteNumber(state.height) ? state.height : null,
@@ -324,6 +330,8 @@ export function summarizeCursorConfig(config) {
                 image: typeof state?.image === "string" ? state.image : null,
                 hotspotX: isFiniteNumber(state?.hotspotX) ? state.hotspotX : null,
                 hotspotY: isFiniteNumber(state?.hotspotY) ? state.hotspotY : null,
+                hotspotOffsetX: state?.hotspotOffsetX ?? 0,
+                hotspotOffsetY: state?.hotspotOffsetY ?? 0,
                 rotation: isFiniteNumber(state?.rotation) ? state.rotation : null,
                 width: isFiniteNumber(state?.width) ? state.width : null,
                 height: isFiniteNumber(state?.height) ? state.height : null
@@ -622,6 +630,9 @@ export function runCoreSelfChecks() {
     const previewOk = preview.width === 20 && preview.height === 40 &&
         preview.hotspotX === 18 && preview.hotspotY === 4 &&
         approx(preview.imageLeft, -10) && approx(preview.imageTop, 10);
+    const outside = placeCursorPoint(preview, 100, 50, -4, 42);
+    const padded = cursorPlacement(computeCursorPreviewGeometry(100, 50, 40, 20,
+        outside.hotspotX, outside.hotspotY, 90), outside);
 
     // Overlay name placement accepts known presets and rejects unknown ones.
     const placePreset = computeOverlayNamePlacement({ namePosition: "bottom-center", scale: 16, hasSprite: false });
@@ -649,6 +660,8 @@ export function runCoreSelfChecks() {
         makeSmokeCheck("cursor rotation clamps oversized boxes", rotClampOk, { rotBig }),
         makeSmokeCheck("cursor preview matches processed resize/rotation geometry", previewOk, { preview }),
         makeSmokeCheck("picking the rotated hotspot returns its source pixel", point?.x === 10 && point?.y === 5, { point }),
+        makeSmokeCheck("outside click point pads only the required edges", padded.width === 24 && padded.height === 43 &&
+            padded.left === 4 && padded.hotspotX === 0 && padded.hotspotY === 42, { padded }),
         makeSmokeCheck("overlay name placement resolves preset and unknown", placementOk),
         makeSmokeCheck("cursor movement lerp snaps and steps", lerpOk)
     ];

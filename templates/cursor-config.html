@@ -96,27 +96,43 @@
 
             <div class="ttb-editor">
                 <div class="ttb-preview-container">
-                    <div class="ttb-preview-stage">
-                        <div class="ttb-preview-wrapper">
-                            <img {{#if image}}src="{{image}}"{{/if}} alt="{{label}} cursor preview" class="ttb-preview-img" draggable="false"
-                                 style="{{#unless image}}display:none;{{/unless}}">
-                            <div class="ttb-hotspot-dot"></div>
-                            {{#if isDefault}}
-                            <div class="ttb-name-drag-label" tabindex="0" role="button" data-keyboard-focus="true"
-                                 aria-label="Overlay name position. Drag, or focus and use the arrow keys to reposition.">{{../playerName}}</div>
-                            {{/if}}
+                    <div class="ttb-point-editor">
+                        <div class="ttb-point-heading">
+                            <strong>Click point</strong>
+                            <span class="ttb-point-value" id="ttb-{{key}}-point" aria-live="polite"></span>
+                        </div>
+                        <div class="ttb-preview-stage">
+                            <div class="ttb-point-area" role="group" tabindex="-1" data-keyboard-focus="true"
+                                 aria-label="{{label}} click point. Use the arrow keys to move one pixel."
+                                 aria-describedby="ttb-{{key}}-point ttb-{{key}}-instructions">
+                                <div class="ttb-art-bounds">
+                                    <img {{#if image}}src="{{image}}"{{/if}} alt="{{label}} cursor preview" class="ttb-preview-img" draggable="false"
+                                         style="{{#unless image}}display:none;{{/unless}}">
+                                </div>
+                                <div class="ttb-hotspot-dot"></div>
+                            </div>
+                        </div>
+                        <p class="ttb-preview-label ttb-notes" id="ttb-{{key}}-instructions"></p>
+                    </div>
+                    <input type="hidden" name="states.{{key}}.hotspotOffsetX" value="{{hotspotOffsetX}}">
+                    <input type="hidden" name="states.{{key}}.hotspotOffsetY" value="{{hotspotOffsetY}}">
+                    {{#if isDefault}}
+                    <div class="ttb-name-panel">
+                        <div class="ttb-preview-stage">
+                            <div class="ttb-preview-wrapper">
+                                <img class="ttb-name-art" alt="" draggable="false" hidden>
+                                <div class="ttb-name-drag-label" tabindex="0" role="button" data-keyboard-focus="true"
+                                     aria-label="Overlay name position. Drag, or focus and use the arrow keys to reposition.">{{../playerName}}</div>
+                            </div>
+                        </div>
+                        <div class="ttb-name-preset-row" role="group" aria-label="Shared cursor name placement">
+                            <div class="ttb-preset-label"><strong>Shared name</strong><span class="ttb-notes">Drag or use the arrow keys.</span></div>
+                            <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="bottom-center">Bottom Center</button>
+                            <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="bottom-right">Bottom Right</button>
+                            <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="top-center">Top Center</button>
+                            <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="right">Right</button>
                         </div>
                     </div>
-                    <p class="ttb-preview-label ttb-notes">Click the image to set the click point.</p>
-                    {{#if isDefault}}
-                    <div class="ttb-name-preset-row" role="group" aria-label="Shared cursor name placement">
-                        <span class="ttb-preset-label">Shared name</span>
-                        <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="bottom-center">Bottom Center</button>
-                        <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="bottom-right">Bottom Right</button>
-                        <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="top-center">Top Center</button>
-                        <button type="button" class="ttb-name-preset" data-action="setNamePreset" data-preset="right">Right</button>
-                    </div>
-                    <p class="ttb-notes ttb-tip">Drag the name or use the arrow keys to fine-tune its position.</p>
                     <input type="hidden" name="nameOffsetX" value="{{../nameOffsetX}}">
                     <input type="hidden" name="nameOffsetY" value="{{../nameOffsetY}}">
                     <input type="hidden" name="namePosition" value="{{../namePosition}}">
@@ -125,11 +141,11 @@
 
                 <div class="ttb-adjustments">
                     <div class="ttb-form-group">
-                        <label for="ttb-{{key}}-hotspotX">Hotspot X <span><span class="ttb-hotspot-x-value">{{hotspotX}}</span> px</span></label>
+                        <label for="ttb-{{key}}-hotspotX">Hotspot X <span><span class="ttb-hotspot-x-value">{{hotspotX}}</span> source px</span></label>
                         <input type="range" id="ttb-{{key}}-hotspotX" name="states.{{key}}.hotspotX" min="0" max="{{hotspotMax}}" step="1" value="{{hotspotX}}">
                     </div>
                     <div class="ttb-form-group">
-                        <label for="ttb-{{key}}-hotspotY">Hotspot Y <span><span class="ttb-hotspot-y-value">{{hotspotY}}</span> px</span></label>
+                        <label for="ttb-{{key}}-hotspotY">Hotspot Y <span><span class="ttb-hotspot-y-value">{{hotspotY}}</span> source px</span></label>
                         <input type="range" id="ttb-{{key}}-hotspotY" name="states.{{key}}.hotspotY" min="0" max="{{hotspotMax}}" step="1" value="{{hotspotY}}">
                     </div>
                     <div class="ttb-form-group">
@@ -150,6 +166,7 @@
                     <p class="ttb-notes">Up to 128 px. Leave blank for the original size.</p>
                     <div class="ttb-try-cursor" style="--ttb-trial-native: {{nativeCursor}};">
                         <span>Test on light</span><span>Test on dark</span>
+                        <i class="ttb-test-mark" hidden aria-hidden="true"></i>
                     </div>
                     <p class="ttb-trial-hint ttb-notes" role="status"></p>
                 </div>

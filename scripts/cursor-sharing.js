@@ -39,6 +39,7 @@ let _updateUserHookId = null;
 let _cachedCursorDataUrl = null;
 let _cachedHotspotX = 0;
 let _cachedHotspotY = 0;
+let _cachedPadding;
 let _broadcastInFlight = false;
 let _broadcastQueued = false;
 let _broadcastGeneration = 0;
@@ -125,6 +126,7 @@ function _syncVisibleCursorPermission() {
         _cachedCursorDataUrl = null;
         _cachedHotspotX = 0;
         _cachedHotspotY = 0;
+        _cachedPadding = undefined;
         _emitCursorHidden();
         debugLog("sharing", "Cursor broadcast blocked by Foundry SHOW_CURSOR permission");
     } else if (becameAllowed) {
@@ -201,6 +203,7 @@ export function setCursorBroadcastEnabled(enabled) {
         _cachedCursorDataUrl = null;
         _cachedHotspotX = 0;
         _cachedHotspotY = 0;
+        _cachedPadding = undefined;
         _emitCursorHidden();
     }
 
@@ -272,6 +275,7 @@ export function stopCursorSharing() {
     _cachedCursorDataUrl = null;
     _cachedHotspotX = 0;
     _cachedHotspotY = 0;
+    _cachedPadding = undefined;
     _inboundSocketRateLimits.clear();
     _inboundCursorImageLimiter.clear();
 
@@ -316,6 +320,7 @@ export async function refreshSharedCursorImage() {
     _cachedCursorDataUrl = null;
     _cachedHotspotX = 0;
     _cachedHotspotY = 0;
+    _cachedPadding = undefined;
     await _broadcastCursorImage();
 }
 
@@ -323,7 +328,7 @@ export async function refreshSharedCursorImage() {
  * Mouse move handler registered with Foundry's canvas system.
  * Receives canvas coordinates (PIXI.Point) from the stage pointer events.
  */
-function _cacheAndEmitCursorImage(dataUrl, hotspotX, hotspotY, generation) {
+function _cacheAndEmitCursorImage(dataUrl, hotspotX, hotspotY, generation, padding) {
     if (dataUrl !== null && (typeof dataUrl !== 'string' || dataUrl.length > MAX_CURSOR_IMAGE_DATA_URL_LENGTH)) {
         throw new Error(`Shared cursor image exceeds the ${MAX_CURSOR_IMAGE_DATA_URL_LENGTH}-character transport limit.`);
     }
@@ -333,6 +338,7 @@ function _cacheAndEmitCursorImage(dataUrl, hotspotX, hotspotY, generation) {
     _cachedCursorDataUrl = dataUrl;
     _cachedHotspotX = hotspotX;
     _cachedHotspotY = hotspotY;
+    _cachedPadding = padding;
     _emitCursorImage(dataUrl, hotspotX, hotspotY);
     return true;
 }
@@ -393,10 +399,10 @@ async function _broadcastCursorImage() {
         const targetHeight = def.height || 0;
 
         // Resize/rotation changes what peers draw, so send processed image data.
-        if (rotation !== 0 || targetWidth > 0 || targetHeight > 0) {
-            const processed = await getRotatedCursor(def.image, def.hotspotX, def.hotspotY, rotation, targetWidth, targetHeight);
+        if (rotation !== 0 || targetWidth > 0 || targetHeight > 0 || def.hotspotOffsetX || def.hotspotOffsetY) {
+            const processed = await getRotatedCursor(def.image, def.hotspotX, def.hotspotY, rotation, targetWidth, targetHeight, def);
             if (processed) {
-                _cacheAndEmitCursorImage(processed.dataUrl, processed.hotspotX, processed.hotspotY, generation);
+                _cacheAndEmitCursorImage(processed.dataUrl, processed.hotspotX, processed.hotspotY, generation, processed.padding);
                 return;
             }
         }
@@ -439,7 +445,8 @@ function _applyInboundCursorImage({ senderId, data } = {}) {
         data.hotspotY,
         sender.name,
         data.namePosition,
-        data.nameOffset
+        data.nameOffset,
+        data.padding
     );
 }
 
@@ -479,6 +486,7 @@ function _emitCursorImage(dataUrl, hotspotX, hotspotY, recipientUserId = null) {
         imageDataUrl: dataUrl,
         hotspotX,
         hotspotY,
+        ...(_cachedPadding ? { padding: _cachedPadding } : {}),
         namePosition,
         nameOffset
     }, recipientUserId);

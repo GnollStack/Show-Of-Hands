@@ -4,7 +4,7 @@
  * per-user cursor profile normalization for Show of Hands.
  */
 
-import { MODULE_ID, LEGACY_MODULE_ID, DEBUG_MODES, DEFAULT_CURSOR_PATH, DEFAULT_HOTSPOT, CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, CURSOR_STATE_KEYS, debugLog } from './constants.js';
+import { MODULE_ID, LEGACY_MODULE_ID, DEBUG_MODES, DEFAULT_CURSOR_PATH, DEFAULT_HOTSPOT, CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, CURSOR_HOTSPOT_OFFSET_MAX, CURSOR_STATE_KEYS, debugLog } from './constants.js';
 import { DEFAULT_MARQUEE_STYLE } from './advanced-settings-core.js';
 
 const CURRENT_SETTINGS_VERSION = 5;
@@ -134,6 +134,8 @@ function migrateLegacyModulePaths(value) {
             image: "",
             hotspotX: DEFAULT_HOTSPOT.x,
             hotspotY: DEFAULT_HOTSPOT.y,
+            hotspotOffsetX: 0,
+            hotspotOffsetY: 0,
             rotation: 0,
             width: 0,
             height: 0
@@ -215,6 +217,8 @@ function createDefaultState(key) {
         image: key === "default" ? DEFAULT_CURSOR_PATH : "",
         hotspotX: key === "default" ? DEFAULT_HOTSPOT.x : 0,
         hotspotY: key === "default" ? DEFAULT_HOTSPOT.y : 0,
+        hotspotOffsetX: 0,
+        hotspotOffsetY: 0,
         rotation: 0,
         width: 0,
         height: 0,
@@ -559,6 +563,9 @@ function clampCursorState(state, defaults) {
     };
     state.hotspotX = clampInt(state.hotspotX, 0, CURSOR_SOURCE_HOTSPOT_MAX, defaults.hotspotX);
     state.hotspotY = clampInt(state.hotspotY, 0, CURSOR_SOURCE_HOTSPOT_MAX, defaults.hotspotY);
+    for (const field of ["hotspotOffsetX", "hotspotOffsetY"]) {
+        if (!Number.isFinite(state[field]) || Math.abs(state[field]) > CURSOR_HOTSPOT_OFFSET_MAX) state[field] = 0;
+    }
     state.rotation = ((clampInt(state.rotation, -3600, 3600, 0) % 360) + 360) % 360;
     state.width = clampSize(state.width);
     state.height = clampSize(state.height);

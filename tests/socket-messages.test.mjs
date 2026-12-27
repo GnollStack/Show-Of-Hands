@@ -255,6 +255,18 @@ test('cursorImage validates finite hotspot and nameOffset coordinates', () => {
     }, /nameOffset/);
 });
 
+test('shared cursor padding must match the decoded image and hotspot edge', () => {
+    const msg = { type: SOCKET_MESSAGE_TYPES.CURSOR_IMAGE, userId: USER_ID,
+        imageDataUrl: makeImageHeaderDataUrl('png', 33, 8), hotspotX: 0, hotspotY: 7 };
+    const padding = { x: -12, y: 4 };
+    assert.deepEqual(assertValid({ ...msg, padding }).data.padding, padding);
+    assertInvalid({ ...msg, padding, imageDataUrl: null }, /padding/);
+    for (const invalid of [null, {}, { x: -13, y: 1 }, { x: -1, y: 8 }, { x: -1.5, y: 0 },
+        { x: 1, y: 1 }, { x: 0, y: -1 }, { x: '0', y: 0 }]) {
+        assertInvalid({ ...msg, padding: invalid }, /padding/);
+    }
+});
+
 test('cursorImage clamps raster geometry and custom label offsets to finite bounds', () => {
     const result = assertValid({
         type: SOCKET_MESSAGE_TYPES.CURSOR_IMAGE,

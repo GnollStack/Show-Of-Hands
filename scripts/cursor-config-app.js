@@ -9,7 +9,59 @@ import { getDefaultUserCursorConfig, getUserCursorConfig, setUserCursorConfig, s
 import { applyCursorStyles, cursorValueFromImage } from './cursor-styles.js';
 import { profileFromForm, readProfileFile, validatePortableProfile } from './cursor-profile.js';
 import { refreshSharedCursorImage } from './cursor-sharing.js';
-import { computeCursorPreviewGeometry, computeCursorSourceHotspotBounds, pickSourceHotspot } from './cursor-geometry-core.js';
+import { computeCursorPreviewGeometry, computeCursorSourceHotspotBounds, cursorPlacement, placeCursorPoint } from './cursor-geometry-core.js';
+
+function readOffsets(inputs) {
+    return {
+        hotspotOffsetX: Number(inputs.hotspotOffsetX?.value) || 0,
+        hotspotOffsetY: Number(inputs.hotspotOffsetY?.value) || 0
+    };
+}
+
+function setOffsets(inputs, state = {}) {
+    if (inputs.hotspotOffsetX) inputs.hotspotOffsetX.value = state.hotspotOffsetX ?? 0;
+    if (inputs.hotspotOffsetY) inputs.hotspotOffsetY.value = state.hotspotOffsetY ?? 0;
+}
+
+function previewArt(inputs) {
+    const { previewImg: img, width, height, rotation, hotspotX, hotspotY } = inputs;
+    if (!img?.complete || !img.naturalWidth || !img.naturalHeight || !inputs.image.value.trim()) return null;
+    return computeCursorPreviewGeometry(img.naturalWidth, img.naturalHeight,
+        Number(width.value), Number(height.value), Number(hotspotX.value), Number(hotspotY.value), Number(rotation.value));
+}
+
+function drawArt(img, art, zoom) {
+    img.style.left = art.imageLeft * zoom + 'px';
+    img.style.top = art.imageTop * zoom + 'px';
+    img.style.width = art.imageWidth * zoom + 'px';
+    img.style.height = art.imageHeight * zoom + 'px';
+    img.style.transform = art.rad ? 'rotate(' + art.rad + 'rad)' : '';
+}
+
+function drawClickPoint(section, inputs, art) {
+    const { area, hotspotDot, previewImg } = inputs;
+    const p = cursorPlacement(art, readOffsets(inputs));
+    // A fixed frame around the art keeps the pointer map stationary during
+    // a drag, even while padding switches from one side to the other.
+    const w = art.width + p.marginX * 2, h = art.height + p.marginY * 2;
+    const zoom = Math.min(3, 184 / Math.max(w, h));
+    area.tabIndex = 0;
+    area.style.width = w * zoom + 'px';
+    area.style.height = h * zoom + 'px';
+    area.style.setProperty('--pad-x', p.marginX * zoom + 'px');
+    area.style.setProperty('--pad-y', p.marginY * zoom + 'px');
+    drawArt(previewImg, art, zoom);
+    hotspotDot.style.display = 'block';
+    hotspotDot.style.left = (p.x + p.marginX + 0.5) * zoom + 'px';
+    hotspotDot.style.top = (p.y + p.marginY + 0.5) * zoom + 'px';
+    const limited = !p.marginX && !p.marginY;
+    area.classList.toggle('at-limit', limited);
+    section.querySelector('.ttb-point-value').textContent = 'X ' + p.x + ' · Y ' + p.y + ' px' +
+        (p.padX || p.padY ? ' · Outside image' : '');
+    section.querySelector('.ttb-preview-label').textContent = limited
+        ? 'Click or drag the dot. Reduce the cursor size to add space outside the image.'
+        : 'Click the image or blue margin. Drag the dot or use arrow keys to fine-tune it.';
+}
 
 function escapeHtml(value) {
     // Use Foundry's escaper when it exists; keep a tiny fallback for tests and
@@ -212,6 +264,10 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             image: input("image"),
             hotspotX: input("hotspotX"),
             hotspotY: input("hotspotY"),
+            hotspotOffsetX: input("hotspotOffsetX"),
+            hotspotOffsetY: input("hotspotOffsetY"),
+            area: section.querySelector('.ttb-point-area'),
+            nameArt: section.querySelector('.ttb-name-art'),
             rotation: input("rotation"),
             width: input("width"),
             height: input("height"),
@@ -252,7 +308,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
     static #updateStatePreview(section) {
         const inputs = CursorConfigApp.#getStateInputs(section);
         if (!inputs) return;
-        const { previewImg, hotspotDot, hotspotX: xSlider, hotspotY: ySlider, rotation: rotSlider, xValue, yValue, rotValue, width: wInput, height: hInput } = inputs;
+        const { previewImg, hotspotDot, hotspotX: xSlider, hotspotY: ySlider, rotation: rotSlider, xValue, yValue, rotValue, area, nameArt } = inputs;
         if (!xSlider || !ySlider) return;
 
         const { hasLoadedImage, x, y } = CursorConfigApp.#syncHotspotSliderBounds(inputs);
@@ -269,7 +325,9 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         if (hint) hint.textContent = hasLoadedImage ? ""
             : inputs.image?.value ? (previewImg.complete ? "Image unavailable. Check the path." : "Loading image…")
                 : "Using the native cursor for this state.";
-        const wrapper = previewImg.closest?.('.ttb-preview-wrapper');
+        const mark = trial?.querySelector('.ttb-test-mark');
+        if (mark) mark.hidden = true;
+        const wrapper = section.querySelector('.ttb-preview-wrapper');
         section.querySelector('.ttb-preview-container')?.classList?.toggle('has-art', hasLoadedImage);
         if (!hasLoadedImage) {
             // Keep a small anchor for the overlay-name preview, but do not show
@@ -279,42 +337,25 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
                 wrapper.style.height = `${CURSOR_POINTER_SIZE}px`;
             }
             previewImg.style.visibility = 'hidden';
+            if (area) area.tabIndex = -1;
+            if (nameArt) nameArt.hidden = true;
             if (hotspotDot) hotspotDot.style.display = 'none';
             CursorConfigApp.#queueNameLabelPosition(section);
             return;
         }
 
-        const naturalW = previewImg.naturalWidth;
-        const naturalH = previewImg.naturalHeight;
-        const w = parseInt(wInput?.value) || 0;
-        const h = parseInt(hInput?.value) || 0;
-        const preview = computeCursorPreviewGeometry(
-            naturalW,
-            naturalH,
-            w,
-            h,
-            x,
-            y,
-            rot,
-            CURSOR_SIZE_MAX
-        );
+        const preview = previewArt(inputs);
+        if (!preview) return;
+        previewImg.style.visibility = 'visible';
+        drawClickPoint(section, inputs, preview);
         if (wrapper) {
             wrapper.style.width = `${preview.width}px`;
             wrapper.style.height = `${preview.height}px`;
         }
-        previewImg.style.visibility = 'visible';
-        previewImg.style.position = 'absolute';
-        previewImg.style.left = `${preview.imageLeft}px`;
-        previewImg.style.top = `${preview.imageTop}px`;
-        previewImg.style.width = `${preview.imageWidth}px`;
-        previewImg.style.height = `${preview.imageHeight}px`;
-        previewImg.style.transformOrigin = 'center';
-        previewImg.style.transform = rot ? `rotate(${rot}deg)` : '';
-
-        if (hotspotDot) {
-            hotspotDot.style.display = 'block';
-            hotspotDot.style.left = `${preview.hotspotX - 3}px`;
-            hotspotDot.style.top = `${preview.hotspotY - 3}px`;
+        if (nameArt) {
+            if (nameArt.src !== previewImg.src) nameArt.src = previewImg.src;
+            nameArt.hidden = false;
+            drawArt(nameArt, preview, 1);
         }
         CursorConfigApp.#queueNameLabelPosition(section);
         if (trial?.matches(':hover')) CursorConfigApp.#tryCursor(section);
@@ -327,6 +368,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         if (!pad || !img?.complete || !img.naturalWidth || !inputs.image.value) return;
         const state = {
             image: inputs.image.value,
+            ...readOffsets(inputs),
             hotspotX: Number(inputs.hotspotX.value), hotspotY: Number(inputs.hotspotY.value),
             rotation: Number(inputs.rotation.value),
             width: Number(inputs.width.value), height: Number(inputs.height.value)
@@ -339,18 +381,57 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         }
     }
 
-    static #pickHotspot(section, event) {
-        const { previewImg, width, height, rotation, hotspotX, hotspotY } = CursorConfigApp.#getStateInputs(section);
-        if (!previewImg.complete || !previewImg.naturalWidth) return;
-        const { naturalWidth: w, naturalHeight: h } = previewImg;
-        const geometry = computeCursorPreviewGeometry(w, h, Number(width.value), Number(height.value), 0, 0, Number(rotation.value));
-        const rect = previewImg.closest('.ttb-preview-wrapper').getBoundingClientRect();
-        const point = pickSourceHotspot(geometry, rect, event.clientX, event.clientY, w, h);
-        if (!point) return;
-        hotspotX.value = point.x;
-        hotspotY.value = point.y;
-        CursorConfigApp.#updateStatePreview(section);
-        return true;
+    #setupClickPoint(section, inputs) {
+        const { area, previewImg } = inputs;
+        if (!area) return;
+        let owner = null;
+        const move = (event, delta) => {
+            const art = previewArt(inputs);
+            if (!art) return;
+            const rect = area.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const p = cursorPlacement(art, readOffsets(inputs));
+            const x = delta ? p.x + delta[0] :
+                Math.floor((event.clientX - rect.left) * (art.width + 2 * p.marginX) / rect.width) - p.marginX;
+            const y = delta ? p.y + delta[1] :
+                Math.floor((event.clientY - rect.top) * (art.height + 2 * p.marginY) / rect.height) - p.marginY;
+            // Ignore a nudge past an edge. Recomputing the anchor there
+            // could change a precise source pixel without moving the dot.
+            const edgeX = Math.max(-p.marginX, Math.min(art.width - 1 + p.marginX, x));
+            const edgeY = Math.max(-p.marginY, Math.min(art.height - 1 + p.marginY, y));
+            if (edgeX === p.x && edgeY === p.y) return;
+            const point = placeCursorPoint(art, previewImg.naturalWidth, previewImg.naturalHeight, x, y);
+            inputs.hotspotX.value = point.hotspotX;
+            inputs.hotspotY.value = point.hotspotY;
+            setOffsets(inputs, point);
+            this._formDirty = true;
+            CursorConfigApp.#updateStatePreview(section);
+        };
+        area.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || owner !== null || !previewArt(inputs)) return;
+            event.preventDefault();
+            area.focus({ preventScroll: true });
+            area.setPointerCapture(event.pointerId);
+            owner = event.pointerId;
+            move(event);
+        });
+        area.addEventListener('pointermove', event => {
+            if (owner === event.pointerId) move(event);
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            area.addEventListener(type, event => {
+                if (owner !== event.pointerId) return;
+                owner = null;
+                if (type === 'pointerup') move(event);
+            });
+        }
+        area.addEventListener('keydown', event => {
+            const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+            if (!delta || event.ctrlKey || event.altKey || event.metaKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            move(event, delta);
+        });
     }
 
     static #queueNameLabelPosition(section) {
@@ -392,6 +473,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         if (!inputs) return;
         const { image: imageInput, previewImg } = inputs;
         const trimmedPath = path?.trim?.() ?? path ?? "";
+        setOffsets(inputs);
         if (imageInput) imageInput.value = trimmedPath;
         if (previewImg) {
             if (trimmedPath) previewImg.src = trimmedPath;
@@ -408,6 +490,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         const { image: img, hotspotX: xS, hotspotY: yS, rotation: rS, width: wS, height: hS, enabled: en, previewImg: preview } = inputs;
 
         if (img) img.value = state.image;
+        setOffsets(inputs, state);
         // A slider still bounded to the previous, smaller artwork would
         // silently clamp an imported or copied hotspot before the new load.
         if (xS) { xS.max = CURSOR_SOURCE_HOTSPOT_MAX; xS.value = state.hotspotX; }
@@ -870,11 +953,17 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             if (imageInput) {
                 imageInput.addEventListener('change', () => CursorConfigApp.#updateStateImage(section, imageInput.value));
             }
-            section.querySelector('.ttb-try-cursor')?.addEventListener('pointerenter', () => CursorConfigApp.#tryCursor(section));
+            const trial = section.querySelector('.ttb-try-cursor');
+            trial?.addEventListener('pointerenter', () => CursorConfigApp.#tryCursor(section));
+            trial?.addEventListener('click', event => {
+                const mark = trial.querySelector('.ttb-test-mark');
+                const rect = trial.getBoundingClientRect();
+                mark.style.left = (event.clientX - rect.left) / rect.width * 100 + '%';
+                mark.style.top = (event.clientY - rect.top) / rect.height * 100 + '%';
+                mark.hidden = false;
+            });
+            this.#setupClickPoint(section, inputs);
             if (previewImg) {
-                previewImg.addEventListener('click', event => {
-                    if (CursorConfigApp.#pickHotspot(section, event)) this._formDirty = true;
-                });
                 previewImg.addEventListener('load', () => {
                     if (ratioLocked()) {
                         lockedRatio = getCursorAspectRatio({
@@ -888,8 +977,11 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
                 });
                 previewImg.addEventListener('error', updatePreview);
             }
-            if (xSlider) xSlider.addEventListener('input', updatePreview);
-            if (ySlider) ySlider.addEventListener('input', updatePreview);
+            // Moving one source slider must leave the other axis alone.
+            for (const [slider, offset] of [[xSlider, inputs.hotspotOffsetX], [ySlider, inputs.hotspotOffsetY]]) slider?.addEventListener('input', () => {
+                if (offset) offset.value = 0;
+                updatePreview();
+            });
             if (rotSlider) rotSlider.addEventListener('input', updatePreview);
 
             // Disabled states keep their saved values but hide the edit fields.

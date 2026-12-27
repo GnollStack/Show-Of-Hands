@@ -1,4 +1,4 @@
-import { CURSOR_SIZE_MAX, NAME_POSITION_PRESETS, SOCKET_MESSAGE_TYPES } from './constants.js';
+import { CURSOR_SIZE_MAX, CURSOR_HOTSPOT_MARGIN, NAME_POSITION_PRESETS, SOCKET_MESSAGE_TYPES } from './constants.js';
 import { clampCanvasZoom, isValidViewSize } from './gm-pull-view.js';
 
 export const SOCKET_MESSAGE_TYPE_VALUES = Object.freeze(Object.values(SOCKET_MESSAGE_TYPES));
@@ -13,6 +13,15 @@ export const CURSOR_NAME_POSITION_VALUES = Object.freeze([
 
 const CURSOR_IMAGE_DATA_URL_PATTERN = /^data:image\/(png|webp|jpeg|gif);base64,/i;
 const CURSOR_NAME_POSITION_SET = new Set(CURSOR_NAME_POSITION_VALUES);
+
+// Negative padding is before the art, positive padding is after it. A padded
+// axis always puts its click point at that outer edge of the transmitted PNG.
+export function isValidCursorPadding(padding, width, height, hotspotX, hotspotY) {
+    if (padding === undefined) return true;
+    const valid = (n, size, point) => Number.isInteger(n) && Math.abs(n) <= CURSOR_HOTSPOT_MARGIN
+        && Math.abs(n) < size && (n === 0 || point === (n < 0 ? 0 : size - 1));
+    return isPlainObject(padding) && valid(padding.x, width, hotspotX) && valid(padding.y, height, hotspotY);
+}
 
 function decodeDataUrlBytes(dataUrl) {
     try {
@@ -252,6 +261,9 @@ export function validateSocketMessage(data) {
         if (!isFiniteNumber(data.hotspotX) || !isFiniteNumber(data.hotspotY)) {
             return { valid: false, error: "cursorImage requires finite hotspot numbers.", type };
         }
+        if (!isValidCursorPadding(data.padding, dimensions?.width, dimensions?.height, data.hotspotX, data.hotspotY)) {
+            return { valid: false, error: "cursorImage padding does not match the image edges.", type };
+        }
         if (!isOptionalString(data.playerName) || !isOptionalString(data.namePosition)) {
             return { valid: false, error: "cursorImage playerName and namePosition must be strings when provided.", type };
         }
@@ -274,6 +286,7 @@ export function validateSocketMessage(data) {
                 ...data,
                 hotspotX: clampNumber(data.hotspotX, 0, maxHotspotX),
                 hotspotY: clampNumber(data.hotspotY, 0, maxHotspotY),
+                ...(data.padding ? { padding: { x: data.padding.x, y: data.padding.y } } : {}),
                 ...(isPlainObject(data.nameOffset) ? {
                     nameOffset: {
                         ...data.nameOffset,
