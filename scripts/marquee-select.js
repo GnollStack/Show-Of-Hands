@@ -6,10 +6,10 @@
 
 import {
     MODULE_ID, debugLog,
-    MARQUEE_DRAG_THRESHOLD, MARQUEE_FILL_COLOR, MARQUEE_FILL_ALPHA,
-    MARQUEE_LINE_COLOR, MARQUEE_LINE_ALPHA, MARQUEE_LINE_WIDTH
+    MARQUEE_DRAG_THRESHOLD, MARQUEE_LINE_ALPHA
 } from './constants.js';
-import { performSingleTarget } from './targeting.js';
+import { commitTargetSelection, performSingleTarget } from './targeting.js';
+import { normalizeMarqueeStyle } from './advanced-settings-core.js';
 import { getMarqueeLevelFilter, getMarqueeTokenFilter, isMiddleMouseMarqueeEnabled, tokenMatchesMarqueeFilter } from './settings.js';
 import { getCurrentLevelId, tokenMatchesMarqueeLevelFilter } from './scene-levels.js';
 import { normalizeRect, rectIntersectsBounds, computeMarqueeTargetUpdate } from './marquee-core.js';
@@ -22,6 +22,8 @@ let _isDragging = false;
 let _movedBeyondThreshold = false;
 let _graphics = null;
 let _countLabel = null;
+let _style = null;
+let _color = 0;
 // Targets from the start of the drag. Shift drags keep these; replace drags
 // remove anything outside the box.
 let _baselineTargets = new Set();
@@ -40,6 +42,14 @@ let _gestureButton = null;
 const MARQUEE_RECONCILE_INTERVAL_MS = 33;
 const MIDDLE_MOUSE_BUTTON = 1;
 const FALLBACK_MOUSE_POINTER_ID = 'mouse';
+
+export function hasMiddleGesture() {
+    return _gesturePointerId !== null;
+}
+
+export function isMarqueePreviewing() {
+    return _isDragging;
+}
 
 function _getEventPointerId(event) {
     return event?.pointerId ?? event?.originalEvent?.pointerId ?? FALLBACK_MOUSE_POINTER_ID;
@@ -162,6 +172,8 @@ function _handlePointerMove(event) {
         if (!isMiddleMouseMarqueeEnabled()) return;
 
         _isDragging = true;
+        _style = normalizeMarqueeStyle(game.settings.get(MODULE_ID, "marquee-style"));
+        _color = Number.parseInt(_style.color.slice(1), 16);
         debugLog("marquee", "Drag started, screen threshold exceeded");
 
         // Draw in canvas.controls so the marquee sits above tokens but below UI.
@@ -206,6 +218,7 @@ function _handlePointerUp(event) {
         debugLog("marquee", `Marquee select complete. Found ${tokens.length} tokens in rect`, rect);
 
         _reconcileTargets(tokens, isShift);
+        commitTargetSelection();
     } else if (!_movedBeyondThreshold) {
         // No drag: single-click path. performSingleTarget checks the relevant
         // settings for token and empty-canvas clicks.
@@ -294,8 +307,8 @@ function _drawRect(x1, y1, x2, y2) {
     const height = Math.abs(y2 - y1);
 
     _graphics.clear();
-    _graphics.beginFill(MARQUEE_FILL_COLOR, MARQUEE_FILL_ALPHA);
-    _graphics.lineStyle(MARQUEE_LINE_WIDTH, MARQUEE_LINE_COLOR, MARQUEE_LINE_ALPHA);
+    _graphics.beginFill(_color, _style.opacity);
+    _graphics.lineStyle(_style.width, _color, MARQUEE_LINE_ALPHA);
     _graphics.drawRect(minX, minY, width, height);
     _graphics.endFill();
 }
@@ -308,12 +321,23 @@ function _getTokensInRect(rect) {
     const isGM = game.user.isGM;
     const tokenFilter = getMarqueeTokenFilter();
     const levelOptions = { filter: getMarqueeLevelFilter(), levelId: getCurrentLevelId() };
+    const ignoreDefeated = game.settings.get(MODULE_ID, "marquee-ignore-defeated");
+    const defeatedStatus = globalThis.CONFIG?.specialStatusEffects?.DEFEATED;
+    // TokenDocument.combatant scans the encounter. Index it once per pass,
+    // only when requested, and honor each system's Combatant.isDefeated.
+    const defeated = ignoreDefeated && game.combat ? new Set() : null;
+    if (defeated) {
+        for (const c of game.combat.combatants) {
+            if (c.isDefeated && (!c.sceneId || c.sceneId === canvas.scene.id)) defeated.add(c.tokenId);
+        }
+    }
 
     return canvas.tokens.placeables.filter(token => {
-        // Keep this order: visibility, level, disposition, then rectangle hit.
+        // Apply visibility before consulting any token-specific filters.
         if (!isGM && !token.visible) return false;
         if (!tokenMatchesMarqueeLevelFilter(token, levelOptions)) return false;
         if (!tokenMatchesMarqueeFilter(token, tokenFilter)) return false;
+        if (ignoreDefeated && (defeated?.has(token.id) || (defeatedStatus && token.actor?.statuses?.has(defeatedStatus)))) return false;
         return rectIntersectsBounds(rect, token.bounds);
     });
 }

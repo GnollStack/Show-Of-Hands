@@ -30,8 +30,8 @@ class ListenerRegistry {
 class FakeGraphics {
     addChild(child) { this.label = child; }
     clear() {}
-    beginFill() {}
-    lineStyle() {}
+    beginFill(...args) { this.fill = args; }
+    lineStyle(...args) { this.line = args; }
     drawRect() {}
     endFill() {}
 
@@ -63,6 +63,7 @@ test('marquee runtime owns its pointer, throttles previews, flushes release, and
         game: globalThis.game,
         canvas: globalThis.canvas,
         CONST: globalThis.CONST,
+        CONFIG: globalThis.CONFIG,
         PIXI: globalThis.PIXI
     };
 
@@ -147,6 +148,8 @@ test('marquee runtime owns its pointer, throttles previews, flushes release, and
                 if (key === 'debug-mode') return 'off';
                 if (key === 'middle-mouse-actions') return middleMode;
                 if (key === 'marquee-count-corner') return countCorner;
+                if (key === 'marquee-style') return filters.style;
+                if (key === 'marquee-ignore-defeated') return filters.ignoreDefeated ?? false;
                 if (key === 'marquee-token-filter' || key === 'marquee-level-filter') {
                     filterReads.set(key, (filterReads.get(key) ?? 0) + 1);
                     return filters[key];
@@ -344,6 +347,38 @@ test('marquee runtime owns its pointer, throttles previews, flushes release, and
             assert.equal(preview.label.anchor.x, corner === 'right' ? 1 : 0);
             stageEvents.emit('pointercancel', pointerEvent(61, endX, endY));
         }
+
+        filters.ignoreDefeated = true;
+        filters.style = { color: "#1b5da4", width: 4, opacity: 0 };
+        filters['marquee-token-filter'] = 'all';
+        canvas.scene = { id: 'here' };
+        game.combat = { combatants: [
+            {tokenId: 'b', sceneId: 'here', isDefeated: true},
+            {tokenId: 'a', sceneId: 'elsewhere', isDefeated: true}
+        ] };
+        setCurrentTargets(['b']);
+        stageEvents.emit('pointerdown', pointerEvent(81, 0, 0));
+        stageEvents.emit('pointermove', pointerEvent(81, 30, 30, -1));
+        flushAnimationFrame(560);
+        assert.deepEqual(preview.fill, [0x1b5da4, 0]);
+        assert.deepEqual(preview.line, [4, 0x1b5da4, 0.8]);
+        assert.equal(preview.label.text, '1 target');
+        assert.deepEqual([...game.user.targets].map(token => token.id), ['a']);
+        stageEvents.emit('pointerup', pointerEvent(81, 30, 30, 1, true));
+        assert.deepEqual([...game.user.targets].map(token => token.id).sort(), ['a','b'], 'Shift preserves defeated baseline targets');
+
+        game.combat = null;
+        globalThis.CONFIG = { specialStatusEffects: { DEFEATED: 'down' } };
+        tokens[0].actor = {statuses: new Set(['down'])};
+        stageEvents.emit('pointerdown', pointerEvent(82, 0, 0));
+        stageEvents.emit('pointermove', pointerEvent(82, 30, 30, -1));
+        stageEvents.emit('pointerup', pointerEvent(82, 30, 30));
+        assert.deepEqual([...game.user.targets].map(token => token.id), ['b'], 'system defeat status works outside combat');
+        filters.ignoreDefeated = false;
+        stageEvents.emit('pointerdown', pointerEvent(83, 0, 0));
+        stageEvents.emit('pointermove', pointerEvent(83, 30, 30, -1));
+        stageEvents.emit('pointerup', pointerEvent(83, 30, 30));
+        assert.deepEqual([...game.user.targets].map(token => token.id).sort(), ['a','b'], 'the filter is opt-in');
 
         // Base listener cleanup is tied to the exact stage that received it,
         // even if Foundry has already replaced canvas.app.stage.

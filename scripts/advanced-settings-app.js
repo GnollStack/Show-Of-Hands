@@ -6,7 +6,14 @@
 
 import { MODULE_ID, MODULE_TITLE } from './constants.js';
 import { getHiddenSharedCursorUserIds, MARQUEE_COUNT_CORNERS, MARQUEE_LEVEL_FILTERS, MARQUEE_TOKEN_FILTERS } from './settings.js';
-import { parseAdvancedSettingsForm } from './advanced-settings-core.js';
+import { DEFAULT_MARQUEE_STYLE, IDLE_MODES, getIdleMode, normalizeMarqueeStyle, parseAdvancedSettingsForm } from './advanced-settings-core.js';
+
+function readIdleSettings() {
+    return {
+        disableCursorFade: game.settings.get(MODULE_ID, "disable-cursor-fade"),
+        idleIdentityFade: game.settings.get(MODULE_ID, "idle-identity-fade")
+    };
+}
 
 function choiceEntries(choices, selected) {
     return Object.entries(choices).map(([value, label]) => ({
@@ -40,6 +47,7 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
             closeOnSubmit: true
         },
         actions: {
+            resetMarqueeStyle: AdvancedSettingsApp.#resetMarqueeStyle,
             copyDiagnostics: AdvancedSettingsApp.#onCopyDiagnostics,
             refreshDiagnostics: AdvancedSettingsApp.#onRefreshDiagnostics
         },
@@ -50,7 +58,7 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
         },
         position: {
             width: 640,
-            height: 720
+            height: 590
         },
         classes: ["show-of-hands", "ttb-advanced-settings"]
     };
@@ -62,6 +70,7 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
     };
 
     async _prepareContext(options) {
+        const { disableCursorFade, idleIdentityFade } = readIdleSettings();
         const hiddenUsers = getHiddenSharedCursorUserIds();
         const users = game.users
             .filter(user => user.id !== game.user.id)
@@ -73,13 +82,13 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
             }));
 
         return {
+            gmCursorEmphasis: game.settings.get(MODULE_ID, "gm-cursor-emphasis"),
+            marqueeIgnoreDefeated: game.settings.get(MODULE_ID, "marquee-ignore-defeated"),
+            marqueeStyle: normalizeMarqueeStyle(game.settings.get(MODULE_ID, "marquee-style")),
             sharedCursorOpacity: game.settings.get(MODULE_ID, "shared-cursor-opacity"),
-            disableCursorFade: game.settings.get(MODULE_ID, "disable-cursor-fade"),
-            idleIdentityFade: game.settings.get(MODULE_ID, "idle-identity-fade"),
-            marqueeTokenFilter: game.settings.get(MODULE_ID, "marquee-token-filter"),
-            marqueeTokenFilters: choiceEntries(MARQUEE_TOKEN_FILTERS, game.settings.get(MODULE_ID, "marquee-token-filter")),
-            marqueeLevelFilter: game.settings.get(MODULE_ID, "marquee-level-filter"),
-            marqueeLevelFilters: choiceEntries(MARQUEE_LEVEL_FILTERS, game.settings.get(MODULE_ID, "marquee-level-filter")),
+            idleModes: choiceEntries(IDLE_MODES, getIdleMode(disableCursorFade, idleIdentityFade)),
+            marqueeTokenFilters: choiceEntries({ ...MARQUEE_TOKEN_FILTERS, all: "All dispositions" }, game.settings.get(MODULE_ID, "marquee-token-filter")),
+            marqueeLevelFilters: choiceEntries({ ...MARQUEE_LEVEL_FILTERS, all: "All levels" }, game.settings.get(MODULE_ID, "marquee-level-filter")),
             marqueeCountCorners: choiceEntries(MARQUEE_COUNT_CORNERS, game.settings.get(MODULE_ID, "marquee-count-corner")),
             users,
             hasUsers: users.length > 0,
@@ -94,15 +103,40 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
             || Object.prototype.hasOwnProperty.call(windowOptions ?? {}, "detached");
         if (isMovingWindow) return;
 
+        const style = this.element.querySelector('.ttb-marquee-style');
+        if (style) {
+            style.addEventListener('input', () => AdvancedSettingsApp.#showMarqueeStyle(style));
+            AdvancedSettingsApp.#showMarqueeStyle(style);
+        }
         const slider = this.element.querySelector('#ttb-shared-cursor-opacity');
         const output = this.element.querySelector('.ttb-shared-cursor-opacity-value');
         if (!slider || !output) return;
 
         const updateOpacityOutput = () => {
-            output.textContent = slider.value;
+            output.textContent = Math.round(Number(slider.value) * 100) + '%';
         };
         slider.addEventListener('input', updateOpacityOutput);
         updateOpacityOutput();
+    }
+
+    static #showMarqueeStyle(style) {
+        const color = style.querySelector('[name="marqueeColor"]').value;
+        const width = style.querySelector('[name="marqueeWidth"]').value;
+        const opacity = Number(style.querySelector('[name="marqueeOpacity"]').value);
+        const preview = style.querySelector('.ttb-marquee-swatch');
+        preview.style.border = width + 'px solid ' + color;
+        preview.style.backgroundColor = color + Math.round(opacity * 255).toString(16).padStart(2, "0");
+        style.querySelector('output[for="ttb-marquee-width"]').textContent = width + ' px';
+        style.querySelector('output[for="ttb-marquee-opacity"]').textContent = Math.round(opacity * 100) + '%';
+    }
+
+    static #resetMarqueeStyle(event, target) {
+        event.preventDefault();
+        const style = target.closest('.ttb-marquee-style');
+        style.querySelector('[name="marqueeColor"]').value = DEFAULT_MARQUEE_STYLE.color;
+        style.querySelector('[name="marqueeWidth"]').value = DEFAULT_MARQUEE_STYLE.width;
+        style.querySelector('[name="marqueeOpacity"]').value = DEFAULT_MARQUEE_STYLE.opacity;
+        AdvancedSettingsApp.#showMarqueeStyle(style);
     }
 
     static async #onCopyDiagnostics(event) {
@@ -127,9 +161,12 @@ export class AdvancedSettingsApp extends foundry.applications.api.HandlebarsAppl
         const otherUserIds = game.users
             .filter(user => user.id !== game.user.id)
             .map(user => user.id);
-        const values = parseAdvancedSettingsForm(formObject, otherUserIds);
+        const values = parseAdvancedSettingsForm(formObject, otherUserIds, readIdleSettings());
 
         await game.settings.set(MODULE_ID, "shared-cursor-opacity", values.sharedCursorOpacity);
+        await game.settings.set(MODULE_ID, "gm-cursor-emphasis", values.gmCursorEmphasis);
+        await game.settings.set(MODULE_ID, "marquee-ignore-defeated", values.marqueeIgnoreDefeated);
+        await game.settings.set(MODULE_ID, "marquee-style", values.marqueeStyle);
         await game.settings.set(MODULE_ID, "disable-cursor-fade", values.disableCursorFade);
         await game.settings.set(MODULE_ID, "idle-identity-fade", values.idleIdentityFade);
         await game.settings.set(MODULE_ID, "marquee-token-filter", values.marqueeTokenFilter);

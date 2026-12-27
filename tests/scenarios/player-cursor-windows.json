@@ -1,0 +1,415 @@
+{
+  "name": "player-cursor-windows",
+  "module": "show-of-hands",
+  "verification": "enforce",
+  "requires": {
+    "bridgeBuild": true,
+    "activeModules": [
+      "show-of-hands"
+    ],
+    "modules": [
+      "show-of-hands"
+    ],
+    "roles": {
+      "gm": 4,
+      "player": 1
+    }
+  },
+  "clients": [
+    { "as": "gm" },
+    {
+      "as": "player",
+      "mode": "real-gpu",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      }
+    }
+  ],
+  "steps": [
+    {
+      "name": "Require unopened settings windows",
+      "on": "player",
+      "saveAs": "before",
+      "evaluate": {
+        "code": "if (args.windows.some(id => document.getElementById(id))) throw Error('Close the existing test windows first');\nreturn {ok:true};",
+        "args": {
+          "windows": [
+            "settings-config",
+            "cursor-config-app",
+            "ttb-advanced-settings"
+          ]
+        },
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "name": "Open Configure Settings",
+      "on": "player",
+      "input": {
+        "actions": [
+          {
+            "type": "click",
+            "target": {
+              "selector": "#sidebar-tabs [data-tab=\"settings\"]"
+            }
+          },
+          {
+            "type": "click",
+            "target": {
+              "selector": "#settings button[data-app=\"configure\"]"
+            }
+          }
+        ],
+        "verify": {
+          "op": "element",
+          "selector": "#settings-config button[data-tab=\"show-of-hands\"][data-group=\"categories\"]",
+          "count": {
+            "equals": 1
+          },
+          "timeoutMs": 10000
+        }
+      }
+    },
+    {
+      "name": "Check #settings-config nav.tabs.vertical",
+      "on": "player",
+      "uiAudit": {
+        "selector": "#settings-config nav.tabs.vertical",
+        "viewport": {
+          "width": 960,
+          "height": 600
+        },
+        "targets": [
+          "button[data-tab=\"show-of-hands\"][data-group=\"categories\"]"
+        ],
+        "keyboard": [],
+        "activate": {
+          "selector": "button[data-tab=\"show-of-hands\"][data-group=\"categories\"]",
+          "verify": {
+            "op": "element",
+            "selector": "#settings-config section.tab.active[data-tab=\"show-of-hands\"]",
+            "count": {
+              "equals": 1
+            },
+            "timeoutMs": 10000
+          }
+        }
+      }
+    },
+    {
+      "name": "Check #settings-config section.tab.active[data-tab=\"show-of-hands\"]",
+      "on": "player",
+      "uiAudit": {
+        "selector": "#settings-config section.tab.active[data-tab=\"show-of-hands\"]",
+        "viewport": {
+          "width": 960,
+          "height": 600
+        },
+        "targets": [
+          "button[data-key=\"show-of-hands.advanced-settings-menu\"]"
+        ],
+        "keyboard": [],
+        "activate": {
+          "selector": "button[data-key=\"show-of-hands.advanced-settings-menu\"]",
+          "verify": {
+            "op": "element",
+            "selector": "#ttb-advanced-settings .ttb-advanced",
+            "count": {
+              "equals": 1
+            },
+            "timeoutMs": 8000
+          }
+        },
+        "requireNames": [
+          "button[data-key=\"show-of-hands.advanced-settings-menu\"]"
+        ]
+      }
+    },
+    {
+      "name": "Open diagnostics for the checks of its controls",
+      "on": "player",
+      "input": {
+        "actions": [
+          {
+            "type": "click",
+            "target": {
+              "selector": "#ttb-advanced-settings .ttb-diagnostics summary"
+            }
+          }
+        ],
+        "verify": {
+          "op": "element",
+          "selector": "#ttb-advanced-settings .ttb-diagnostics[open]",
+          "count": { "equals": 1 }
+        }
+      }
+    },
+    {
+      "name": "Check #ttb-advanced-settings .ttb-advanced",
+      "on": "player",
+      "uiAudit": {
+        "selector": "#ttb-advanced-settings .ttb-advanced",
+        "viewport": {
+          "width": 960,
+          "height": 600
+        },
+        "targets": [
+          "#ttb-shared-cursor-opacity",
+          "#ttb-idle-mode",
+          "#ttb-marquee-token-filter",
+          "#ttb-marquee-level-filter",
+          "#ttb-marquee-count-corner",
+          ".ttb-refresh-diagnostics",
+          ".ttb-diagnostics-output",
+          "footer button[type=\"submit\"]"
+        ],
+        "keyboard": [
+          "footer button[type=\"submit\"]"
+        ],
+        "requireNames": [
+          "#ttb-shared-cursor-opacity",
+          "#ttb-idle-mode",
+          "#ttb-marquee-token-filter",
+          "#ttb-marquee-level-filter",
+          "#ttb-marquee-count-corner",
+          ".ttb-refresh-diagnostics",
+          ".ttb-diagnostics-output",
+          "footer button[type=\"submit\"]"
+        ]
+      }
+    },
+    {
+      "on": "player",
+      "name": "Close #ttb-advanced-settings",
+      "input": {
+        "actions": [
+          {
+            "type": "click",
+            "target": {
+              "selector": "#ttb-advanced-settings .window-header [data-action=\"close\"]"
+            }
+          }
+        ],
+        "verify": {
+          "op": "element",
+          "selector": "#ttb-advanced-settings",
+          "count": {
+            "equals": 0
+          },
+          "timeoutMs": 8000
+        }
+      }
+    },
+    {
+      "name": "Check #settings-config section.tab.active[data-tab=\"show-of-hands\"]",
+      "on": "player",
+      "uiAudit": {
+        "selector": "#settings-config section.tab.active[data-tab=\"show-of-hands\"]",
+        "viewport": {
+          "width": 960,
+          "height": 600
+        },
+        "targets": [
+          "button[data-key=\"show-of-hands.cursor-config-menu\"]"
+        ],
+        "keyboard": [],
+        "activate": {
+          "selector": "button[data-key=\"show-of-hands.cursor-config-menu\"]",
+          "verify": {
+            "op": "element",
+            "selector": "#cursor-config-app .ttb-cursor-config",
+            "count": {
+              "equals": 1
+            },
+            "timeoutMs": 8000
+          }
+        },
+        "requireNames": [
+          "button[data-key=\"show-of-hands.cursor-config-menu\"]"
+        ]
+      }
+    },
+    {
+      "name": "Check #cursor-config-app .ttb-cursor-config",
+      "on": "player",
+      "uiAudit": {
+        "selector": "#cursor-config-app .ttb-cursor-config",
+        "viewport": {
+          "width": 960,
+          "height": 600
+        },
+        "targets": [
+          ".ttb-tab-btn:nth-child(2)"
+        ],
+        "keyboard": [],
+        "activate": {
+          "selector": ".ttb-tab-btn:nth-child(2)",
+          "verify": {
+            "op": "element",
+            "selector": "#cursor-config-app .ttb-cursor-config .ttb-tab-btn:nth-child(2)[aria-pressed=\"true\"]",
+            "count": {
+              "equals": 1
+            },
+            "timeoutMs": 8000
+          }
+        },
+        "requireNames": [
+          ".ttb-tab-btn:nth-child(2)"
+        ]
+      }
+    },
+    {
+      "name": "Check #cursor-config-app .ttb-cursor-config",
+      "on": "player",
+      "uiAudit": {
+        "selector": "#cursor-config-app .ttb-cursor-config",
+        "viewport": {
+          "width": 960,
+          "height": 600
+        },
+        "targets": [
+          ".ttb-tab-btn:nth-child(1)"
+        ],
+        "keyboard": [],
+        "activate": {
+          "selector": ".ttb-tab-btn:nth-child(1)",
+          "verify": {
+            "op": "element",
+            "selector": "#cursor-config-app .ttb-cursor-config .ttb-tab-btn:nth-child(1)[aria-pressed=\"true\"]",
+            "count": {
+              "equals": 1
+            },
+            "timeoutMs": 8000
+          }
+        },
+        "requireNames": [
+          ".ttb-tab-btn:nth-child(1)"
+        ]
+      }
+    },
+    {
+      "name": "Check #cursor-config-app .ttb-cursor-config",
+      "on": "player",
+      "uiAudit": {
+        "selector": "#cursor-config-app .ttb-cursor-config",
+        "viewport": {
+          "width": 960,
+          "height": 600
+        },
+        "targets": [
+          "input[name=\"useCustomCursor\"]",
+          ".ttb-tab-btn:nth-child(1)",
+          "input[name=\"states.default.image\"]",
+          "input[name=\"states.default.hotspotX\"]",
+          "input[name=\"states.default.hotspotY\"]",
+          "input[name=\"states.default.rotation\"]",
+          "input[name=\"states.default.width\"]",
+          "input[name=\"states.default.height\"]",
+          "footer button[type=\"submit\"]"
+        ],
+        "keyboard": [
+          "footer button[type=\"submit\"]"
+        ],
+        "requireNames": [
+          "input[name=\"useCustomCursor\"]",
+          ".ttb-tab-btn:nth-child(1)",
+          "input[name=\"states.default.image\"]",
+          "input[name=\"states.default.hotspotX\"]",
+          "input[name=\"states.default.hotspotY\"]",
+          "input[name=\"states.default.rotation\"]",
+          "input[name=\"states.default.width\"]",
+          "input[name=\"states.default.height\"]",
+          "footer button[type=\"submit\"]"
+        ]
+      }
+    },
+    {
+      "on": "player",
+      "name": "A player without file access can still enter an image path",
+      "evaluate": {
+        "code": "const root = document.querySelector('#cursor-config-app .ttb-tab-content.active');\nconst denied = !game.user.can('FILES_BROWSE');\nconst path = root?.querySelector('input[type=text]');\nreturn {ok: denied && root?.querySelector('.ttb-browse-btn')?.disabled === true && !!path && !path.disabled && !path.readOnly && !!root?.querySelector('.ttb-form-group .ttb-notes')};",
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "on": "player",
+      "name": "Close #cursor-config-app",
+      "input": {
+        "actions": [
+          {
+            "type": "click",
+            "target": {
+              "selector": "#cursor-config-app .window-header [data-action=\"close\"]"
+            }
+          }
+        ],
+        "verify": {
+          "op": "element",
+          "selector": "#cursor-config-app",
+          "count": {
+            "equals": 0
+          },
+          "timeoutMs": 8000
+        }
+      }
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "Close only the settings windows opened by this run",
+      "on": "player",
+      "evaluate": {
+        "code": "if (!args.owned) throw Error('Unverified initial windows');\nfor (const id of args.windows.slice().reverse()) {\n  const app = Array.from(foundry.applications.instances.values()).find(a => a.element?.id === id);\n  if (app?.rendered) await app.close({animate:false});\n}\nreturn {closed:args.windows.every(id => !document.getElementById(id))};",
+        "args": {
+          "windows": [
+            "settings-config",
+            "cursor-config-app",
+            "ttb-advanced-settings"
+          ],
+          "owned": {
+            "$var": "before.ok"
+          }
+        },
+        "path": "closed",
+        "expect": {
+          "equals": true
+        }
+      }
+    }
+  ],
+  "expectCleanup": [
+    { "on": "gm", "storedSettings": true },
+    { "on": "gm", "clientState": "targets" },
+    { "on": "player", "clientState": "targets" },
+    {
+      "on": "player",
+      "clientState": "scene"
+    },
+    {
+      "on": "player",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "shared-cursor-size"
+      }
+    },
+    {
+      "on": "player",
+      "clientState": "camera"
+    },
+    {
+      "on": "player",
+      "clientState": "selection"
+    },
+    {
+      "on": "player",
+      "clientState": "pause"
+    }
+  ]
+}

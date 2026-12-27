@@ -1,6 +1,55 @@
 import { MODULE_ID, debugLog } from './constants.js';
 import { isMiddleMouseTargetingEnabled } from './settings.js';
 
+// Foundry emits one targetToken hook per token, including on a single batch
+// replacement. Store only completed local selections, never individual diffs.
+let history = null;
+
+export function resetTargetHistory(user, scene) {
+    history = user && scene ? { user, scene, current: targetIds(user), previous: [], pending: false } : null;
+}
+
+function targetIds(user) {
+    return new Set(Array.from(user.targets, token => token.id));
+}
+
+export function commitTargetSelection() {
+    if (!history || history.user !== game.user || history.scene !== canvas.scene) return;
+    const next = targetIds(game.user);
+    const last = history.current;
+    if (next.size === last.size && [...last].every(id => next.has(id))) return;
+    if (last.size) history.previous = [...last];
+    history.current = next;
+}
+
+export function observeTargetChange(user) {
+    const entry = history;
+    if (!entry || user !== entry.user || entry.pending) return;
+    entry.pending = true;
+    queueMicrotask(() => {
+        entry.pending = false;
+        if (entry === history) commitTargetSelection();
+    });
+}
+
+export function restorePreviousTargets() {
+    if (!history || history.user !== game.user || history.scene !== canvas.scene || !canvas.ready) return false;
+    const ids = history.previous.filter(id => {
+        const token = canvas.tokens.get(id);
+        return token && !token.destroyed && (game.user.isGM || (token.visible && !token.document?.hidden));
+    });
+    if (!ids.length) {
+        ui.notifications.info("No previous targets are available on this scene.");
+        return true;
+    }
+    const current = targetIds(game.user);
+    if (ids.length !== current.size || ids.some(id => !current.has(id))) {
+        canvas.tokens.setTargets(ids, { mode: "replace" });
+        commitTargetSelection();
+    }
+    return true;
+}
+
 /**
  * Perform single-token targeting on the currently hovered token.
  * Called by marquee-select.js when a middle-click (no drag) is detected.

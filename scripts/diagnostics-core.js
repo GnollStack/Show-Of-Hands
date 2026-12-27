@@ -2,7 +2,7 @@ import { CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, CURSOR_STATE_KEYS } from '.
 import { SETTING_CHOICES, SETTING_DEFINITIONS, SETTING_KEYS, SETTING_RANGES } from './settings.js';
 import { normalizeRect, rectIntersectsBounds, computeMarqueeTargetUpdate } from './marquee-core.js';
 import { computeFitZoom, clampCanvasZoom } from './gm-pull-view.js';
-import { computeCursorDisplaySize, computeCursorPreviewGeometry, computeResizeOutput, computeRotationOutput, computeOverlayNamePlacement, stepCursorLerp } from './cursor-geometry-core.js';
+import { computeCursorDisplaySize, computeCursorPreviewGeometry, computeResizeOutput, computeRotationOutput, computeOverlayNamePlacement, stepCursorLerp, pickSourceHotspot } from './cursor-geometry-core.js';
 
 export const DIAGNOSTICS_API_VERSION = 1;
 
@@ -618,6 +618,7 @@ export function runCoreSelfChecks() {
     // The configuration preview must use the same resized/rotated output box
     // and source-coordinate hotspot transform as the runtime raster.
     const preview = computeCursorPreviewGeometry(100, 50, 40, 20, 10, 5, 90, CURSOR_SIZE_MAX);
+    const point = pickSourceHotspot(preview, { left: 0, top: 0, width: 20, height: 40 }, 18, 4, 100, 50);
     const previewOk = preview.width === 20 && preview.height === 40 &&
         preview.hotspotX === 18 && preview.hotspotY === 4 &&
         approx(preview.imageLeft, -10) && approx(preview.imageTop, 10);
@@ -647,6 +648,7 @@ export function runCoreSelfChecks() {
         makeSmokeCheck("cursor rotation at 0 degrees is identity", rotIdentityOk),
         makeSmokeCheck("cursor rotation clamps oversized boxes", rotClampOk, { rotBig }),
         makeSmokeCheck("cursor preview matches processed resize/rotation geometry", previewOk, { preview }),
+        makeSmokeCheck("picking the rotated hotspot returns its source pixel", point?.x === 10 && point?.y === 5, { point }),
         makeSmokeCheck("overlay name placement resolves preset and unknown", placementOk),
         makeSmokeCheck("cursor movement lerp snaps and steps", lerpOk)
     ];

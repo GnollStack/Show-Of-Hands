@@ -1,92 +1,104 @@
 <div class="ttb-advanced">
-    {{!-- Shared cursor tuning for this viewer. --}}
     <section class="ttb-advanced-section">
-        <h3>Shared Cursor Tuning</h3>
-
-        <div class="ttb-form-group">
-            <label for="ttb-shared-cursor-opacity">
-                Shared Cursor Opacity
-                <output class="ttb-inline-value ttb-shared-cursor-opacity-value" for="ttb-shared-cursor-opacity">{{sharedCursorOpacity}}</output>
-            </label>
-            <input type="range" id="ttb-shared-cursor-opacity" name="sharedCursorOpacity" min="0.1" max="1" step="0.05" value="{{sharedCursorOpacity}}">
+        <h3>Shared cursors</h3>
+        <div class="ttb-shared-options">
+            <div class="ttb-form-group">
+                <label for="ttb-shared-cursor-opacity">
+                    Opacity
+                    <output class="ttb-inline-value ttb-shared-cursor-opacity-value" for="ttb-shared-cursor-opacity">{{sharedCursorOpacity}}</output>
+                </label>
+                <input type="range" id="ttb-shared-cursor-opacity" name="sharedCursorOpacity" min="0.1" max="1" step="0.05" value="{{sharedCursorOpacity}}">
+            </div>
+            <div class="ttb-form-group">
+                <label for="ttb-idle-mode">After 5 seconds idle</label>
+                <select id="ttb-idle-mode" name="idleMode">
+                    {{#each idleModes}}
+                    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                </select>
+            </div>
         </div>
-
         <label class="ttb-toggle-label">
-            <input type="checkbox" name="disableCursorFade" {{checked disableCursorFade}}>
-            Disable shared cursor fade-out
+            <input type="checkbox" name="gmCursorEmphasis" {{checked gmCursorEmphasis}}>
+            Enlarge GM cursors by 50% on this screen
         </label>
-
-        <label class="ttb-toggle-label">
-            <input type="checkbox" name="idleIdentityFade" {{checked idleIdentityFade}}>
-            Show hidden Foundry identity on idle
-        </label>
+        <details class="ttb-visibility">
+            <summary data-keyboard-focus="true">Hide individual cursors</summary>
+            {{#if hasUsers}}
+            <div class="ttb-user-visibility-list">
+                {{#each users}}
+                <label class="ttb-toggle-label">
+                    <input type="checkbox" name="hiddenUsers.{{id}}" {{checked hidden}}>
+                    <span>Hide {{name}}{{#unless active}} <span class="ttb-notes">(offline)</span>{{/unless}}</span>
+                </label>
+                {{/each}}
+            </div>
+            {{else}}
+            <p class="ttb-notes">No other users are available in this world.</p>
+            {{/if}}
+        </details>
     </section>
 
-    {{!-- Local filters for middle-drag marquee targeting. --}}
     <section class="ttb-advanced-section">
         <h3>Marquee Targeting</h3>
-        <div class="ttb-form-group">
-            <label for="ttb-marquee-token-filter">Token Filter</label>
-            <select id="ttb-marquee-token-filter" name="marqueeTokenFilter">
-                {{#each marqueeTokenFilters}}
-                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-                {{/each}}
-            </select>
+        <div class="ttb-filters">
+            <div class="ttb-form-group">
+                <label for="ttb-marquee-token-filter">Token filter</label>
+                <select id="ttb-marquee-token-filter" name="marqueeTokenFilter">
+                    {{#each marqueeTokenFilters}}
+                    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="ttb-form-group">
+                <label for="ttb-marquee-level-filter">Level filter</label>
+                <select id="ttb-marquee-level-filter" name="marqueeLevelFilter">
+                    {{#each marqueeLevelFilters}}
+                    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <div class="ttb-form-group">
+                <label for="ttb-marquee-count-corner">Target count position</label>
+                <select id="ttb-marquee-count-corner" name="marqueeCountCorner">
+                    {{#each marqueeCountCorners}}
+                    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                </select>
+            </div>
         </div>
-
-        <div class="ttb-form-group">
-            <label for="ttb-marquee-level-filter">Level Filter</label>
-            <select id="ttb-marquee-level-filter" name="marqueeLevelFilter">
-                {{#each marqueeLevelFilters}}
-                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-                {{/each}}
-            </select>
-        </div>
-
-        <div class="ttb-form-group">
-            <label for="ttb-marquee-count-corner">Target Count Position</label>
-            <select id="ttb-marquee-count-corner" name="marqueeCountCorner">
-                {{#each marqueeCountCorners}}
-                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-                {{/each}}
-            </select>
+        <label class="ttb-toggle-label">
+            <input type="checkbox" name="marqueeIgnoreDefeated" {{checked marqueeIgnoreDefeated}}>
+            Ignore defeated tokens when dragging a box
+        </label>
+        <div class="ttb-marquee-style">
+            <label for="ttb-marquee-color">Box color</label>
+            <input type="color" id="ttb-marquee-color" name="marqueeColor" value="{{marqueeStyle.color}}">
+            <label for="ttb-marquee-width">Border <output for="ttb-marquee-width"></output></label>
+            <input type="range" id="ttb-marquee-width" name="marqueeWidth" min="1" max="6" step="1" value="{{marqueeStyle.width}}">
+            <label for="ttb-marquee-opacity">Fill <output for="ttb-marquee-opacity"></output></label>
+            <input type="range" id="ttb-marquee-opacity" name="marqueeOpacity" min="0" max="1" step="0.05" value="{{marqueeStyle.opacity}}">
+            <div class="ttb-marquee-swatch" aria-hidden="true"></div>
+            <button type="button" data-action="resetMarqueeStyle">Reset box style</button>
         </div>
     </section>
 
-    {{!-- Remote cursor visibility for this viewer. --}}
-    <section class="ttb-advanced-section">
-        <h3>Shared Cursor Visibility</h3>
-        {{#if hasUsers}}
-        <div class="ttb-user-visibility-list">
-            {{#each users}}
-            <label class="ttb-toggle-label">
-                <input type="checkbox" name="hiddenUsers.{{id}}" {{checked hidden}}>
-                Hide {{name}}{{#unless active}} (offline){{/unless}}
-            </label>
-            {{/each}}
-        </div>
-        {{else}}
-        <p class="ttb-notes">No other users are available in this world.</p>
-        {{/if}}
-    </section>
-
-    {{!-- Read-only debug snapshot from the module API. --}}
-    <section class="ttb-advanced-section">
-        <h3 id="ttb-diagnostics-heading">Diagnostics</h3>
+    <details class="ttb-advanced-section ttb-diagnostics">
+        <summary id="ttb-diagnostics-heading" data-keyboard-focus="true">Diagnostics</summary>
         <div class="ttb-diagnostics-actions">
             <button type="button" class="ttb-refresh-diagnostics" data-action="refreshDiagnostics">
-                <i class="fas fa-rotate"></i> Refresh
+                <i class="fas fa-rotate" aria-hidden="true"></i> Refresh
             </button>
             <button type="button" class="ttb-copy-diagnostics" data-action="copyDiagnostics">
-                <i class="fas fa-copy"></i> Copy
+                <i class="fas fa-copy" aria-hidden="true"></i> Copy
             </button>
         </div>
         <textarea class="ttb-diagnostics-output" readonly aria-labelledby="ttb-diagnostics-heading">{{diagnostics}}</textarea>
-    </section>
+    </details>
 
     <footer class="ttb-sheet-footer flexrow">
         <button type="submit" name="submit">
-            <i class="fas fa-check"></i> Save
+            <i class="fas fa-check" aria-hidden="true"></i> Save
         </button>
     </footer>
 </div>

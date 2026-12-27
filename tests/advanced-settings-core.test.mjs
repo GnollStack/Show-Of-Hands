@@ -1,7 +1,28 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { parseAdvancedSettingsForm } from '../scripts/advanced-settings-core.js';
+import { getIdleMode, parseAdvancedSettingsForm } from '../scripts/advanced-settings-core.js';
+
+test('the idle menu round-trips all four existing combinations and preserves the dormant preference', () => {
+    for (const disableCursorFade of [true, false]) {
+        for (const idleIdentityFade of [true, false]) {
+            const previous = { disableCursorFade, idleIdentityFade };
+            const mode = getIdleMode(disableCursorFade, idleIdentityFade);
+            assert.equal(mode, disableCursorFade ? 'keep' : idleIdentityFade ? 'identity' : 'fade');
+            for (const idleMode of [mode, undefined, 'invalid', ['fade'], '__proto__']) {
+                const parsed = parseAdvancedSettingsForm({idleMode}, [], previous);
+                assert.equal(parsed.disableCursorFade, disableCursorFade);
+                assert.equal(parsed.idleIdentityFade, idleIdentityFade);
+            }
+            for (const idleMode of ['keep','identity','fade']) {
+                const parsed = parseAdvancedSettingsForm({idleMode, 'hiddenUsers.alice': true}, ['alice'], previous);
+                assert.equal(parsed.disableCursorFade, idleMode === 'keep');
+                assert.equal(parsed.idleIdentityFade, idleMode === 'keep' ? idleIdentityFade : idleMode === 'identity');
+                assert.deepEqual(parsed.hiddenUsers, {alice:true});
+            }
+        }
+    }
+});
 
 test('parseAdvancedSettingsForm preserves typed checkbox values', () => {
     const values = parseAdvancedSettingsForm({
@@ -16,6 +37,9 @@ test('parseAdvancedSettingsForm preserves typed checkbox values', () => {
     }, ["visibleUser", "hiddenUser"]);
 
     assert.deepEqual(values, {
+        gmCursorEmphasis: false,
+        marqueeIgnoreDefeated: false,
+        marqueeStyle: {color: '#4488ff', width: 2, opacity: 0.15},
         sharedCursorOpacity: 0.65,
         disableCursorFade: false,
         idleIdentityFade: true,
@@ -24,6 +48,21 @@ test('parseAdvancedSettingsForm preserves typed checkbox values', () => {
         marqueeCountCorner: "left",
         hiddenUsers: { hiddenUser: true }
     });
+});
+
+test('marquee presentation accepts a zero fill and validates local input independently of toggles', () => {
+    const valid = parseAdvancedSettingsForm({
+        gmCursorEmphasis: true, marqueeIgnoreDefeated: true,
+        marqueeColor: '#bbcc00', marqueeWidth: '5', marqueeOpacity: '0'
+    });
+    assert.equal(valid.gmCursorEmphasis && valid.marqueeIgnoreDefeated, true);
+    assert.deepEqual(valid.marqueeStyle, {color: '#bbcc00', width: 5, opacity: 0});
+    const invalid = parseAdvancedSettingsForm({
+        gmCursorEmphasis: 'true', marqueeIgnoreDefeated: 1,
+        marqueeColor: 'bad', marqueeWidth: 999, marqueeOpacity: -1
+    });
+    assert.equal(invalid.gmCursorEmphasis || invalid.marqueeIgnoreDefeated, false);
+    assert.deepEqual(invalid.marqueeStyle, {color: '#4488ff', width: 6, opacity: 0});
 });
 
 test('parseAdvancedSettingsForm never treats string false as checked', () => {

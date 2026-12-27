@@ -463,6 +463,14 @@ test('V14 runtime snapshot validation requires explicit contracts', () => {
     assert.ok(invalid.errors.some(error => error.includes('canvas.controls.cursors')));
 });
 
+test('Foundry leaves Tab and arrow keys on every expandable menu heading', async () => {
+    for (const path of ['templates/cursor-config.html', 'templates/advanced-settings.html']) {
+        const headings = (await readProjectFile(path)).match(/<summary\b[^>]*>/g);
+        assert.ok(headings?.length, path);
+        for (const tag of headings) assert.match(tag, /\bdata-keyboard-focus="true"/, path + ' ' + tag);
+    }
+});
+
 test('ApplicationV2 command actions are wired in templates and settings apps', async () => {
     const cursorTemplate = await readProjectFile('templates/cursor-config.html');
     const advancedTemplate = await readProjectFile('templates/advanced-settings.html');
@@ -473,6 +481,10 @@ test('ApplicationV2 command actions are wired in templates and settings apps', a
         'browseCursorImage',
         'clearCursorImage',
         'copyProfile',
+        'copyState',
+        'resetState',
+        'importProfile',
+        'exportProfile',
         'resetAll',
         'resetProfile',
         'selectCursorTab',
@@ -485,7 +497,7 @@ test('ApplicationV2 command actions are wired in templates and settings apps', a
     assert.equal(cursorTemplate.includes('useAomDefault'), false);
     assert.equal(cursorApp.includes('useAomDefault'), false);
 
-    for (const action of ['copyDiagnostics', 'refreshDiagnostics']) {
+    for (const action of ['copyDiagnostics', 'refreshDiagnostics', 'resetMarqueeStyle']) {
         assert.ok(advancedTemplate.includes(`data-action="${action}"`), `advanced template is missing ${action}`);
         assert.ok(advancedApp.includes(`${action}: AdvancedSettingsApp.#`), `advanced app is missing ${action} handler wiring`);
     }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
-import { runAutomation } from '../scripts/mcp-diagnostics-automation.js';
+import { cleanupFixtures, runAutomation } from '../scripts/mcp-diagnostics-automation.js';
 
 const savedGlobals = Object.fromEntries(
     ['game', 'canvas', 'CONST'].map(key => [key, globalThis[key]])
@@ -30,7 +30,7 @@ function makeScene(id, { deleteError = null } = {}) {
             assert.equal(type, 'Token');
             const created = data.map((source, index) => ({
                 ...source,
-                id: `${id}-${index}`,
+                id: `${id}-${documents.length + index}`,
                 getFlag(scope, key) { return this.flags?.[scope]?.[key]; }
             }));
             documents.push(...created);
@@ -46,6 +46,66 @@ function makeScene(id, { deleteError = null } = {}) {
         }
     };
 }
+
+function marqueeScene() {
+    const scene = makeScene('scene');
+    let filter = 'neutral';
+    globalThis.CONST = { TOKEN_DISPOSITIONS: { HOSTILE: -1, NEUTRAL: 0, FRIENDLY: 1 } };
+    globalThis.canvas = { scene };
+    globalThis.game = {
+        world: { id: 'world' }, scenes: [scene],
+        settings: {
+            get: () => filter,
+            async set(_id, _key, value) { filter = value; }
+        }
+    };
+    return scene;
+}
+
+test('automatic pre-cleanup with no supplied ID leaves another run intact', async () => {
+    const scene = marqueeScene();
+    await runAutomation({ runId: 'earlier', cleanupAfter: false });
+    const prior = scene.tokens.contents.map(t => t.id);
+    assert.equal(prior.length, 3);
+    const result = await runAutomation();
+    assert.equal(result.success, true);
+    assert.ok(result.runId);
+    assert.equal(result.checks.length, 5);
+    assert.equal(result.cleanupResult.deletedCount, 3);
+    assert.deepEqual(scene.tokens.contents.map(t => t.id), prior);
+    assert.equal(game.settings.get(), 'neutral');
+    assert.equal((await cleanupFixtures({ runId: 'wrong' })).deletedCount, 0);
+    assert.deepEqual((await cleanupFixtures({ runId: 'earlier' })).deletedIds, prior);
+});
+
+test('the wrong disposition fails the real filter comparisons and still restores the scene', async () => {
+    const scene = marqueeScene();
+    const create = scene.createEmbeddedDocuments;
+    scene.createEmbeddedDocuments = async (...args) => {
+        const tokens = await create(...args);
+        tokens[0].disposition = 1;
+        return tokens;
+    };
+    const result = await runAutomation({ runId: 'wrong-filter' });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.checks.filter(c => c.status === 'fail').map(c => c.name),
+        ['filter-hostile', 'filter-friendly', 'filter-nonFriendly']);
+    assert.equal(game.settings.get(), 'neutral');
+    assert.equal(scene.tokens.size, 0);
+});
+
+test('an acknowledged delete that only strips markers cannot pass as verified cleanup', async () => {
+    const scene = marqueeScene();
+    scene.deleteEmbeddedDocuments = async () => {
+        for (const token of scene.tokens.contents) token.flags = {};
+    };
+    const result = await runAutomation({ runId: 'still-here' });
+    assert.equal(result.remainingFixtures, 0);
+    assert.equal(scene.tokens.size, 3);
+    assert.equal(result.success, false);
+    assert.equal(result.cleanupResult.cleanupVerified, false);
+    assert.equal(result.steps.at(-1).pass, false);
+});
 
 test('automation cleans its captured scene when an exercise fails after scene activation changes', async () => {
     const primaryError = new Error('exercise failed');

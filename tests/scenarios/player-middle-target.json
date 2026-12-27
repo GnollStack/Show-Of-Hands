@@ -1,0 +1,237 @@
+{
+  "name": "player-middle-target",
+  "module": "show-of-hands",
+  "verification": "enforce",
+  "requires": {
+    "bridgeBuild": true,
+    "activeModules": [
+      "show-of-hands"
+    ],
+    "modules": [
+      "show-of-hands"
+    ],
+    "roles": {
+      "gm": 4,
+      "player": 1
+    }
+  },
+  "clients": [
+    {
+      "as": "gm"
+    },
+    {
+      "as": "player",
+      "mode": "real-gpu",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      }
+    }
+  ],
+  "steps": [
+    {
+      "on": "player",
+      "name": "Choose a visible token with an empty target set",
+      "saveAs": "start",
+      "evaluate": {
+        "code": "const mode = game.settings.get('show-of-hands','middle-mouse-actions');\nconst candidates = canvas.tokens.placeables.filter(t => {\n  const p = canvas.stage.worldTransform.apply(t.center);\n  return t.visible && !t.document.hidden && !t.controlled && document.elementFromPoint(p.x,p.y)?.matches('canvas#board');\n});\nconst token = candidates[0];\nreturn {ok: !!token && game.user.targets.size === 0 && ['both','target'].includes(mode), player:game.user.id, scene:canvas.scene.id, id:token?.id, selection:canvas.tokens.controlled.map(t=>t.id), mode};",
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "on": "gm",
+      "name": "Confirm a clean GM view of the same scene",
+      "evaluate": {
+        "code": "const peer = game.users.get(args.start.player);\nreturn {ok: canvas.scene.id === args.start.scene && peer?.active && peer.targets.size === 0 && game.user.targets.size === 0};",
+        "args": {
+          "start": {
+            "$var": "start"
+          }
+        },
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "on": "player",
+      "name": "Release selection before targeting so Token Facing cannot rotate a bystander",
+      "evaluate": {
+        "code": "canvas.tokens.releaseAll();return !canvas.tokens.controlled.length;",
+        "expect": { "equals": true }
+      }
+    },
+    {
+      "on": "player",
+      "name": "Target by middle click",
+      "input": {
+        "actions": [
+          {
+            "type": "hover",
+            "target": {
+              "tokenId": {
+                "$var": "start.id"
+              }
+            }
+          },
+          {
+            "type": "canvasClick",
+            "button": "middle",
+            "tokenId": {
+              "$var": "start.id"
+            }
+          }
+        ],
+        "verify": {
+          "op": "inputState",
+          "path": "targeted.0",
+          "value": {
+            "equals": {
+              "$var": "start.id"
+            }
+          },
+          "timeoutMs": 3000
+        }
+      }
+    },
+    {
+      "on": "gm",
+      "name": "Only the player's target reaches the GM",
+      "evaluate": {
+        "code": "const peer = game.users.get(args.start.player);\nconst expected = args.active ? [args.start.id] : [];\nconst end = performance.now() + 3000;\nlet actual;\ndo {\n  actual = Array.from(peer.targets, t => t.id);\n  if (JSON.stringify(actual) === JSON.stringify(expected)) break;\n  await new Promise(resolve => setTimeout(resolve, 50));\n} while (performance.now() < end);\nreturn {ok:peer.active && canvas.scene.id === args.start.scene && game.user.targets.size === 0 && JSON.stringify(actual) === JSON.stringify(expected),actual};",
+        "args": {
+          "start": {
+            "$var": "start"
+          },
+          "active": true
+        },
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "on": "player",
+      "name": "Toggle the same target off",
+      "input": {
+        "actions": [
+          {
+            "type": "hover",
+            "target": {
+              "tokenId": {
+                "$var": "start.id"
+              }
+            }
+          },
+          {
+            "type": "canvasClick",
+            "button": "middle",
+            "tokenId": {
+              "$var": "start.id"
+            }
+          }
+        ],
+        "verify": {
+          "op": "inputState",
+          "path": "targeted.length",
+          "value": {
+            "equals": 0
+          },
+          "timeoutMs": 3000
+        }
+      }
+    },
+    {
+      "on": "gm",
+      "name": "The GM sees the player clear the target",
+      "evaluate": {
+        "code": "const peer = game.users.get(args.start.player);\nconst expected = args.active ? [args.start.id] : [];\nconst end = performance.now() + 3000;\nlet actual;\ndo {\n  actual = Array.from(peer.targets, t => t.id);\n  if (JSON.stringify(actual) === JSON.stringify(expected)) break;\n  await new Promise(resolve => setTimeout(resolve, 50));\n} while (performance.now() < end);\nreturn {ok:peer.active && canvas.scene.id === args.start.scene && game.user.targets.size === 0 && JSON.stringify(actual) === JSON.stringify(expected),actual};",
+        "args": {
+          "start": {
+            "$var": "start"
+          },
+          "active": false
+        },
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      }
+    }
+  ],
+  "cleanup": [
+    {
+      "on": "player",
+      "name": "Remove only the test target if interrupted",
+      "evaluate": {
+        "code": "if (!args.start.ok) return {ok:true,started:false};\nif (canvas.scene.id !== args.start.scene || game.user.id !== args.start.player) return {ok:false};\nconst current = Array.from(game.user.targets,t=>t.id);\nif (current.length === 1 && current[0] === args.start.id) canvas.tokens.setTargets([],{mode:'replace'});\nawait Promise.resolve();\nif (game.user.targets.size) return {ok:false};\nfor (const id of args.start.selection) canvas.tokens.get(id)?.control({releaseOthers:false});\nreturn {ok:true};",
+        "args": {
+          "start": {
+            "$var": "start"
+          }
+        },
+        "path": "ok",
+        "expect": {
+          "equals": true
+        }
+      }
+    }
+  ],
+  "expectCleanup": [
+    { "on": "gm", "storedSettings": true },
+    { "on": "gm", "clientState": "targets" },
+    { "on": "player", "clientState": "targets" },
+    {
+      "on": "player",
+      "clientState": "scene"
+    },
+    {
+      "on": "player",
+      "clientState": "selection"
+    },
+    {
+      "on": "player",
+      "clientState": "camera"
+    },
+    {
+      "on": "player",
+      "clientState": "level"
+    },
+    {
+      "on": "player",
+      "clientState": "pause"
+    },
+    {
+      "on": "gm",
+      "clientState": "scene"
+    },
+    {
+      "on": "gm",
+      "clientState": "selection"
+    },
+    {
+      "on": "gm",
+      "clientState": "camera"
+    },
+    {
+      "on": "gm",
+      "clientState": "level"
+    },
+    {
+      "on": "gm",
+      "clientState": "pause"
+    },
+    {
+      "on": "player",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "middle-mouse-actions"
+      }
+    }
+  ]
+}

@@ -63,3 +63,20 @@ test('clientEvidence returns a reason instead of throwing when debug state fails
     assert.equal(evidence.success, false);
     assert.match(evidence.reason, /setting not registered/);
 });
+
+test('the byte budget includes Unicode, the fallback snapshot and exceptional results', () => {
+    const writes = setup();
+    const large = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [i, '界'.repeat(900)]));
+    const read = getDebugState => createDiagnostics({ getDebugState }).clientEvidence();
+    const unicode = read(() => large);
+    assert.equal(unicode.moduleState.truncated, true);
+    const failure = read(() => { throw new Error('界'.repeat(10000)); });
+    game.settings.get = () => '界'.repeat(900);
+    const oversized = read(() => large);
+    assert.equal(oversized.success, false);
+    assert.equal(oversized.truncated, true);
+    for (const reply of [unicode, failure, oversized]) {
+        assert.ok(Buffer.byteLength(JSON.stringify(reply)) < 16000);
+    }
+    assert.deepEqual(writes, []);
+});

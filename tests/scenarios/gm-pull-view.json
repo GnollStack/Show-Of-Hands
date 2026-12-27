@@ -1,0 +1,206 @@
+{
+  "name": "gm-pull-view",
+  "module": "show-of-hands",
+  "verification": "enforce",
+  "requires": {
+    "world": "mcp-standards-14371-dec12",
+    "bridgeBuild": true,
+    "activeModules": [
+      "show-of-hands",
+      "lib-wrapper"
+    ],
+    "modules": [
+      "show-of-hands"
+    ],
+    "roles": {
+      "gm": 4,
+      "player": 1,
+      "player2": 1
+    }
+  },
+  "clients": [
+    {
+      "as": "gm"
+    },
+    {
+      "as": "player",
+      "mode": "real-gpu",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      }
+    },
+    {
+      "as": "player2",
+      "browser": "edge",
+      "mode": "real-gpu",
+      "viewport": {
+        "width": 1024,
+        "height": 850
+      }
+    }
+  ],
+  "expectCleanup": [
+    {
+      "on": "gm",
+      "storedSettings": true
+    },
+    { "on": "gm", "clientState": "camera" },
+    { "on": "gm", "clientState": "selection" },
+    { "on": "gm", "clientState": "targets" },
+    {
+      "on": "gm",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "cursor-sharing-mode"
+      }
+    },
+    { "on": "player", "clientState": "camera" },
+    { "on": "player", "clientState": "selection" },
+    { "on": "player", "clientState": "targets" },
+    {
+      "on": "player",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "cursor-sharing-mode"
+      }
+    },
+    { "on": "player2", "clientState": "camera" },
+    { "on": "player2", "clientState": "selection" },
+    { "on": "player2", "clientState": "targets" },
+    {
+      "on": "player2",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "cursor-sharing-mode"
+      }
+    },
+    {
+      "on": "gm",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "gm-pull-view-mode"
+      }
+    }
+  ],
+  "steps": [
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.begin();","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.begin();","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.begin();","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','share');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','share');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','share');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view1","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"keep pull in share mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','share',args.gm);","args":{"gm":{"$var":"view1"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','share',args.gm);","args":{"gm":{"$var":"view1"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','share',args.gm);","args":{"gm":{"$var":"view1"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','receive');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','receive');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','receive');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view5","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"keep pull in receive mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','receive',args.gm);","args":{"gm":{"$var":"view5"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','receive',args.gm);","args":{"gm":{"$var":"view5"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','receive',args.gm);","args":{"gm":{"$var":"view5"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','private');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','private');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('keep','private');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view9","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"keep pull in private mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','private',args.gm);","args":{"gm":{"$var":"view9"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','private',args.gm);","args":{"gm":{"$var":"view9"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('keep','private',args.gm);","args":{"gm":{"$var":"view9"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','share');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','share');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','share');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view13","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"native pull in share mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','share',args.gm);","args":{"gm":{"$var":"view13"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','share',args.gm);","args":{"gm":{"$var":"view13"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','share',args.gm);","args":{"gm":{"$var":"view13"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','receive');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','receive');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','receive');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view17","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"native pull in receive mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','receive',args.gm);","args":{"gm":{"$var":"view17"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','receive',args.gm);","args":{"gm":{"$var":"view17"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','receive',args.gm);","args":{"gm":{"$var":"view17"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','private');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','private');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('native','private');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view21","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"native pull in private mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','private',args.gm);","args":{"gm":{"$var":"view21"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','private',args.gm);","args":{"gm":{"$var":"view21"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('native','private',args.gm);","args":{"gm":{"$var":"view21"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','share');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','share');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','share');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view25","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"fit pull in share mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','share',args.gm);","args":{"gm":{"$var":"view25"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','share',args.gm);","args":{"gm":{"$var":"view25"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','share',args.gm);","args":{"gm":{"$var":"view25"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','receive');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','receive');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','receive');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view29","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"fit pull in receive mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','receive',args.gm);","args":{"gm":{"$var":"view29"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','receive',args.gm);","args":{"gm":{"$var":"view29"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','receive',args.gm);","args":{"gm":{"$var":"view29"}},"path":"ok","expect":{"equals":true}}}
+    ] },
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','private');","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','private');","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.stagePull('fit','private');","expect":{"equals":true}}}
+    ] },
+    {"on":"gm","saveAs":"view33","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.gmScreen();"}},
+    {"on":"gm","name":"fit pull in private mode","input":{"actions":[{"type":"canvasClick","scenePoint":{"x":3600,"y":2750},"modifiers":["Shift"],"holdMs":1050}]}},
+    { "together": [
+      {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','private',args.gm);","args":{"gm":{"$var":"view33"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','private',args.gm);","args":{"gm":{"$var":"view33"}},"path":"ok","expect":{"equals":true}}},
+      {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.checkPull('fit','private',args.gm);","args":{"gm":{"$var":"view33"}},"path":"ok","expect":{"equals":true}}}
+    ] }
+  ],
+  "cleanup": [
+    {"on":"gm","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.restore();","expect":{"equals":true}}},
+    {"on":"player","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.restore();","expect":{"equals":true}}},
+    {"on":"player2","evaluate":{"code":"const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.restore();","expect":{"equals":true}}}
+  ]
+}

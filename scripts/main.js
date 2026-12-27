@@ -11,6 +11,7 @@
 import { MODULE_ID, debugLog } from './constants.js';
 import {
     SETTING_DEFINITIONS,
+    labelCursorRanges,
     USER_CURSOR_CONFIG_FLAG,
     buildSettingRegistrationOptions,
     getCursorSharingMode,
@@ -20,13 +21,16 @@ import {
     getUserCursorConfig,
     isCursorBroadcastEnabled,
     isCursorPrivateMode,
+    isTemporaryPrivacyActive,
     migrateLegacyUserCursorConfig,
     migrateSettings,
     migrateWorldSettings,
     summarizeCursorConfigForLog
 } from './settings.js';
 import { applyCursorStyles } from './cursor-styles.js';
-import { toggleMarqueeListener, cleanupMarqueeListener, yieldMiddleClick } from './marquee-select.js';
+import { toggleMarqueeListener, cleanupMarqueeListener, isMarqueePreviewing, yieldMiddleClick } from './marquee-select.js';
+import { observeTargetChange, resetTargetHistory } from './targeting.js';
+import { registerShortcuts, clearLocator } from './shortcuts.js';
 import { setupCursorStateListeners, cleanupCursorStateListeners } from './state-detection.js';
 import { CursorConfigApp } from './cursor-config-app.js';
 import { AdvancedSettingsApp } from './advanced-settings-app.js';
@@ -115,6 +119,7 @@ function syncCursorPrivacy() {
 // ticker reads from this cache instead of calling game.settings every frame.
 const OVERLAY_SETTING_KEYS = Object.freeze({
     "shared-cursor-size": "cursorSize",
+    "gm-cursor-emphasis": "gmEmphasis",
     "shared-cursor-opacity": "cursorOpacity",
     "show-cursor-names": "showNames",
     "foundry-cursor-display": "foundryCursorDisplay",
@@ -145,6 +150,7 @@ function getDebugState() {
         gmPullViewMode: getGmPullViewMode(),
         cursorBroadcastEnabled: isCursorBroadcastEnabled(),
         cursorPrivateMode: isCursorPrivateMode(),
+        temporaryPrivacy: isTemporaryPrivacyActive(),
         marqueeTokenFilter: game.settings.get(MODULE_ID, "marquee-token-filter"),
         marqueeLevelFilter: getMarqueeLevelFilter(),
         marqueeLevelFilterStatus: getMarqueeLevelFilterStatus(),
@@ -180,6 +186,7 @@ function getSettingOnChangeHandlers() {
     return {
         syncMiddleMouseListener,
         overlayCursorSize: (v) => updateOverlaySetting("cursorSize", v),
+        overlayGmEmphasis: (v) => updateOverlaySetting("gmEmphasis", v),
         overlayCursorOpacity: (v) => updateOverlaySetting("cursorOpacity", v),
         overlayShowNames: (v) => updateOverlaySetting("showNames", v),
         overlayFoundryCursorDisplay: (v) => updateOverlaySetting("foundryCursorDisplay", v),
@@ -215,6 +222,11 @@ function registerRuntimeSettings() {
     }
 }
 
+Hooks.on('renderSettingsConfig', app => labelCursorRanges(app.form));
+Hooks.on('targetToken', user => {
+    if (!isMarqueePreviewing()) observeTargetChange(user);
+});
+
 Hooks.once('init', () => {
     try {
         debugLog("cursor", "Initializing settings...");
@@ -237,6 +249,7 @@ Hooks.once('init', () => {
             type: AdvancedSettingsApp,
             restricted: false
         });
+        registerShortcuts(syncCursorPrivacy);
     } catch (e) {
         console.error(`${MODULE_ID} | init hook failed:`, e);
     }
@@ -267,6 +280,7 @@ Hooks.on('canvasReady', async (readyCanvas) => {
     ) return;
 
     syncOverlaySettingsFromStore();
+    resetTargetHistory(game.user, readyCanvas.scene);
 
     syncMiddleMouseListener();
 
@@ -298,6 +312,8 @@ Hooks.on('canvasTearDown', () => {
     };
 
     safely("cleanupMarqueeListener", cleanupMarqueeListener);
+    resetTargetHistory();
+    clearLocator();
     safely("cleanupCursorStateListeners", cleanupCursorStateListeners);
     safely("stopCursorSharing", stopCursorSharing);
     safely("destroyCursorOverlay", destroyCursorOverlay);

@@ -32,6 +32,7 @@ let _nativeCursorUsers = new WeakMap();
 // of calling game.settings every frame.
 const _settings = {
     cursorSize: 16,
+    gmEmphasis: false,
     cursorOpacity: 1,
     showNames: false,
     foundryCursorDisplay: "both",
@@ -721,7 +722,11 @@ function _tick() {
             continue;
         }
         const baseSize = entry.baseSize || CURSOR_POINTER_SIZE;
-        const artScale = cursorSize / baseSize;
+        const artScale = cursorSize * (_settings.gmEmphasis && user.isGM ? 1.5 : 1) / baseSize;
+        if (entry.lastArtScale !== artScale) {
+            entry.lastArtScale = artScale;
+            entry.nameDirty = true;
+        }
 
         // Recompute the module label only after image/settings changes;
         // visibility still updates every frame.

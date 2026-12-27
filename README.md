@@ -68,6 +68,14 @@
 4. Open **Cursor Settings** to choose cursor images, hotspots, cursor sizes, and shared overlay name placement.
 5. Set **Cursor Sharing Mode** to decide whether you share your cursor, receive only, or stay private.
 
+To change these shortcuts, open the **Settings** sidebar tab, choose **Controls Configuration** and select **Show of Hands: Targeting & Cursors**.
+
+| Shortcut | Action |
+| --- | --- |
+| **Shift + L** | **Find My Cursor** briefly circles your pointer on your screen. Other players see no ping. |
+| **Shift + Y** | **Restore Previous Targets** brings back your previous nonempty selection, including after an accidental clear. |
+| **Shift + H** | **Toggle Temporary Cursor Privacy** hides your cursor. Press again or click the privacy badge to resume your saved mode. |
+
 ---
 
 <div align="center">
@@ -89,6 +97,7 @@
 - **Middle-click empty canvas** to clear your current targets when that setting is enabled.
 - **Shift + Middle-click empty canvas** keeps existing targets.
 - Works like pressing `T`, but without interrupting your active tool.
+- Restore Previous Targets works with single clicks, the native targeting tool and completed marquee selections. It skips deleted tokens and tokens a player can no longer see. Changing scenes or reloading clears the history.
 
 ---
 
@@ -99,12 +108,14 @@
 Hold the middle mouse button and drag to target several tokens at once.
 
 - **Middle-click + drag** draws a selection rectangle on the canvas.
-- **Shift + drag** adds selected tokens to your current targets.
+- **Shift + middle-drag** adds selected tokens to your current targets.
 - A small count above the box’s top-right corner shows how many targets you will have on release. With Shift it also shows how many are new. Only you see the count. To move it to the left, choose **Advanced Settings → Marquee Targeting → Target Count Position → Top Left**.
 - Press **Escape** during a drag to cancel and restore the targets you had when you started.
 - Dragging over empty space without Shift clears targets.
 - Optional token filters can limit marquee selection to hostile, neutral, friendly, or non-friendly tokens.
 - Optional level filtering can limit marquee targeting to the currently viewed Scene Level when Foundry exposes one.
+- Turn on **Ignore defeated tokens** in Advanced Settings to skip combatants marked defeated and tokens with the system's defeated status. Shift keeps any targets you already had. Single clicks still work on defeated tokens.
+- Choose the box color, border width and fill opacity under **Advanced Settings → Marquee Targeting**. The preview shows your changes before you save. **Reset box style** restores the original blue box.
 - GMs and co-GMs can target all tokens, including hidden ones.
 - Players can only target tokens visible to them.
 
@@ -130,6 +141,16 @@ Hold the middle mouse button and drag to target several tokens at once.
 
 ### Custom Cursors
 
+Cursor Settings and Advanced Settings follow Foundry's application theme. Click the tip of your cursor in the preview to set its click point. Use the sliders for fine adjustments. Move over the light and dark test panels to try it against both backgrounds before saving.
+
+To reuse a design, open the destination tab, choose a state under **Copy from** and click **Copy here**. The new state starts enabled and can be edited independently. **Reset state** resets just that tab. Both actions change the draft until you save.
+
+Open **Profile tools** to move or reset a profile.
+
+- **Export JSON** downloads the draft, including all nine states and the overlay name position. Copy custom art separately to the same Foundry paths in the other installation. The file contains image paths, such as `icons/svg/sword.svg`, and leaves out artwork, player IDs and sharing preferences.
+- **Import JSON** accepts files up to 128 KB and asks before replacing your draft. **Load defaults** resets the draft for all states. Review the previews and click **Save** to apply either change.
+- **Reset saved profile** and the GM's **Copy profile** replace the saved profile as soon as you confirm. Both discard unsaved edits.
+
 Closing **Cursor Settings** with unsaved edits lets you **Keep Editing** or **Discard & Close**.
 
 Replace Foundry's default browser cursor with your own image for each cursor state. Each state is a tab in **Cursor Settings**:
@@ -150,7 +171,7 @@ Per-state customization includes FilePicker-backed image paths, click hotspot po
 
 <div align="center">
 
-<img width="947" height="896" alt="Cursor Settings window with per-state images and live preview" src="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png" />
+<img width="760" height="740" alt="Light Cursor Settings window with a paw cursor, click point, shared name placement and two test panels" src="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png" />
 
 </div>
 
@@ -163,7 +184,7 @@ For each cursor state you can:
 
 1. Set an image by typing a path or using the Browse button to choose a file available to Foundry.
 2. Clear the image path to use Foundry's native cursor for that state.
-3. Adjust the hotspot with X and Y sliders.
+3. Click the preview or adjust the hotspot with X and Y sliders.
 4. Rotate the cursor from `0-359` degrees.
 5. Resize it with width and height controls.
 6. Enable or disable non-default states.
@@ -186,14 +207,21 @@ See other players' cursors on the canvas in real time. Each shared cursor appear
 - Cursor positions update about 30 times a second, with smoothing so remote motion stays readable.
 - Custom cursor images are shared between players.
 - Cursor size stays the same at any canvas zoom.
-- **Shared Cursor Size** controls the final on-screen size for remote cursors.
+- **Shared Cursor Size** sets the base size for remote cursors. In Advanced Settings, you can make shared GM cursor artwork 50% larger on your screen without enlarging the names.
 - **Shared Cursor Size**, **Show Shared Cursor Names (Overlay)** and **Built-In Foundry Cursor Elements** are per-player settings: each player chooses how other people's cursors look on their own screen, so the GM's choices do not change what players see.
 - Only cursors from players on the same scene are shown.
 - Cursor images refresh when sharing is turned on after other players have already connected.
 - **Cursor Sharing Mode** can share your cursor, receive only, or fully hide your cursor from others.
+- Temporary privacy hides both the shared cursor and the built-in Foundry cursor. A local badge stays visible until you switch back or reload. A saved **Private** mode stays private. Pings and targets remain visible to other players.
 - Sharing respects Foundry's core **Display Mouse Cursor** permission.
-- Per-player visibility controls can hide specific shared cursors locally.
-- Shared cursors auto-fade after `5` seconds of inactivity unless fade is disabled in advanced settings.
+- Open **Advanced Settings → Hide individual cursors** to choose whose shared cursors to hide on your screen.
+- In **Advanced Settings → After 5 seconds idle**, choose **Fade out**, **Fade to names and dots** or **Keep cursors visible**.
+
+<div align="center">
+
+<img width="640" height="590" alt="Dark Advanced Settings window with shared cursor preferences, marquee filters and a blue selection box preview" src="https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-advanced-settings.png" />
+
+</div>
 
 <details>
 <summary><strong>Privacy and visibility details</strong></summary>
@@ -203,7 +231,7 @@ See other players' cursors on the canvas in real time. Each shared cursor appear
 | Mode | Behavior |
 | --- | --- |
 | Share My Cursor | Send your module cursor and receive others. |
-| Receive Only | Hide your cursor from others while still seeing shared cursors locally. |
+| Receive Only | Stop sharing your custom cursor while seeing others. Your built-in Foundry cursor may still be visible. |
 | Private | Hide your cursor from others, including Foundry's built-in cursor dot and name. |
 
 Private mode also wraps native cursor activity so canvas pings do not reveal your cursor through Foundry's built-in cursor display.
@@ -260,7 +288,7 @@ Control Foundry's native cursor dot and name independently from the module overl
 <details>
 <summary><strong>Idle identity fade-in</strong></summary>
 
-When **Show hidden Foundry identity on idle** (in **Advanced Settings**) is enabled and some Foundry elements are hidden, those hidden elements fade in as a player's cursor fades out after going idle.
+With **Fade to names and dots**, any hidden Foundry name or color dot fades in as the shared cursor fades out.
 
 | Foundry Elements Setting | What Fades In on Idle |
 | --- | --- |
@@ -431,7 +459,7 @@ https://github.com/GnollStack/Show-Of-Hands/releases/latest/download/module.json
 
 </div>
 
-**Module version:** `14.2.6`
+**Module version:** `14.3.0`
 
 **Foundry VTT:** v14 only; verified on **14.371**.
 
@@ -664,7 +692,7 @@ For licensing inquiries or permission slips:
 
 <div align="center">
 
-**Author:** [GnollStack](https://github.com/GnollStack) - **Compatibility:** Foundry VTT v14 - **Version:** 14.2.6
+**Author:** [GnollStack](https://github.com/GnollStack) - **Compatibility:** Foundry VTT v14 - **Version:** 14.3.0
 
 [Back to Top](#show-of-hands)
 

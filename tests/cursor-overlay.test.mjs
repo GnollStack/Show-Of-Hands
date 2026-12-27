@@ -207,6 +207,27 @@ async function withSharingEnvironment(name, run) {
     }
 }
 
+test('GM emphasis follows the authenticated user and scales only their artwork', async () => {
+    await withSharingEnvironment('gm-size', async ({ sharing, overlay, remote, move, cursorParent, tick }) => {
+        sharing.startCursorSharing(false);
+        move();
+        tick();
+        const container = cursorParent.children.find(child => child.name === 'ttb-cursor-sharing').children[0];
+        const [art, label] = container.children;
+        const base = art.scale.x;
+        overlay.updateOverlaySetting("gmEmphasis", true);
+        tick();
+        assert.equal(art.scale.x, base);
+        remote.isGM = true;
+        tick();
+        assert.equal(art.scale.x, base * 1.5);
+        assert.equal(label.scale.x, 1);
+        overlay.updateOverlaySetting("gmEmphasis", false);
+        tick();
+        assert.equal(art.scale.x, base);
+    });
+});
+
 for (const mode of ['native', 'keep', 'fit']) {
     for (const privacyMode of ['share', 'receive', 'private']) {
         test(`GM pull ${mode} routes once with ${privacyMode} cursor mode`, async () => {

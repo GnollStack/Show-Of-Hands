@@ -1,472 +1,362 @@
-/* ========================================================= */
-/*   Cursor Configuration Sheet                              */
-/* ========================================================= */
+.soh-local-locator {
+    position: fixed;
+    z-index: 100000;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    border: 4px solid #ffe489;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #221905, inset 0 0 0 2px #221905, 0 0 22px #ffb820b0;
+    pointer-events: none;
+}
 
-.ttb-cursor-config {
-    padding: 10px;
-    max-height: calc(100vh - 110px);
+button.soh-private-badge {
+    position: fixed;
+    z-index: 80;
+    bottom: 92px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #241d18;
+    border: 1px solid #ddb576;
+    color: #ffe6ac;
+    width: auto;
+    padding: 6px 12px;
+    border-radius: 18px;
+    font: 600 14px/1.3 sans-serif;
+    pointer-events: auto;
+}
+
+/* Inherit the application palette where the window is rendered. Foundry
+   can theme its interface and application windows independently. */
+.ttb-cursor-config,
+.ttb-advanced {
+    --ttb-edge: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+    --ttb-tint: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+    --ttb-muted: color-mix(in srgb, var(--color-text-secondary) 82%, var(--color-text-primary));
+    --ttb-mark: color-mix(in srgb, var(--color-warm-2) 65%, var(--color-text-primary));
+    /* Core's --background can contain a URL relative to Foundry's CSS file. */
+    --ttb-surface: light-dark(color-mix(in srgb, var(--color-light-2) 91%, var(--color-dark-5)), var(--color-cool-5));
+    container: soh / inline-size;
+    color: var(--color-text-primary);
+    color-scheme: var(--color-scheme);
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
     overflow-y: auto;
-    scrollbar-gutter: stable;
     scrollbar-width: thin;
-    scrollbar-color: #8f7f68 rgba(255, 255, 255, 0.08);
-    color: #e8dfd0;
+    scroll-padding-block: 6px 54px;
+    padding: 3px 6px 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
-.ttb-cursor-config::-webkit-scrollbar {
-    width: 10px;
+:is(.ttb-cursor-config, .ttb-advanced) :is(button, input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
 }
 
-.ttb-cursor-config::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 6px;
-}
-
-.ttb-cursor-config::-webkit-scrollbar-thumb {
-    background: #8f7f68;
-    border: 2px solid rgba(0, 0, 0, 0.45);
-    border-radius: 6px;
-}
-
-.ttb-cursor-config::-webkit-scrollbar-thumb:hover {
-    background: #b09b7b;
-}
-
-/* ========================================================= */
-/*   Player Profile Controls                                 */
-/* ========================================================= */
-
-.ttb-cursor-config .ttb-player-config {
-    margin-bottom: 14px;
-    padding: 10px 12px;
-    border: 1px solid #c8c8c8;
-    border-radius: 8px;
-    background: #f7f7f7;
-    color: #312b24;
-}
-
-.ttb-cursor-config .ttb-player-config select {
+:is(.ttb-cursor-config, .ttb-advanced) :is(select, input[type="range"], textarea) {
     width: 100%;
 }
 
-.ttb-cursor-config .ttb-profile-actions {
-    display: flex;
+:is(.ttb-cursor-config, .ttb-advanced) button {
+    white-space: normal;
+    min-height: 28px;
+    height: auto;
+    line-height: 1.2;
+    padding: 5px 9px;
+}
+
+:is(.ttb-cursor-config, .ttb-advanced) :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ttb-mark);
+    outline-offset: 2px;
+}
+
+:is(.ttb-cursor-config, .ttb-advanced) .ttb-notes {
+    margin: 4px 0 0;
+    color: var(--ttb-muted);
+    font-size: var(--font-size-13, 13px);
+    line-height: 1.35;
+}
+
+:is(.ttb-cursor-config, .ttb-advanced) .ttb-toggle-label {
+    display: inline-flex;
+    align-items: center;
     gap: 6px;
+    cursor: pointer;
+}
+
+:is(.ttb-cursor-config, .ttb-advanced) input[type="checkbox"] {
+    flex: none;
+    margin: 0;
+}
+
+:is(.ttb-cursor-config, .ttb-advanced) summary {
+    padding-block: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+:is(.ttb-cursor-config, .ttb-advanced) summary::marker { color: var(--ttb-mark); }
+:is(.ttb-cursor-config, .ttb-advanced) summary:hover { color: var(--color-text-emphatic); }
+:is(.ttb-cursor-config, .ttb-advanced) .ttb-form-group { min-width: 0; }
+
+:is(.ttb-cursor-config, .ttb-advanced) .ttb-sheet-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background: var(--ttb-surface);
+    margin: 12px 0 0;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--ttb-edge);
+}
+
+:is(.ttb-cursor-config, .ttb-advanced) .ttb-sheet-footer button {
+    font-weight: 600;
+    min-height: 32px;
+}
+
+/* Profiles and cursor states */
+.ttb-cursor-config :is(.ttb-profile-row, .ttb-user-picker, .ttb-profile-files,
+    .ttb-profile-actions, .ttb-state-actions, .ttb-image-row, .ttb-state-summary) {
+    display: flex;
     align-items: center;
     flex-wrap: wrap;
+    gap: 6px 9px;
+}
+.ttb-cursor-config .ttb-user-picker { flex: 1 1 210px; }
+.ttb-cursor-config :is(.ttb-user-select, .ttb-copy-profile-select, .ttb-state-source) {
+    flex: 1 1 110px;
+}
+.ttb-cursor-config .ttb-profile-row { gap: 6px 18px; }
+.ttb-cursor-config .ttb-profile-tools summary span { margin-left: 6px; font-weight: normal; }
+.ttb-cursor-config .ttb-profile-tools[open] { margin-bottom: 10px; }
+.ttb-cursor-config .ttb-profile-files button { flex: 1 1 auto; }
+.ttb-cursor-config .ttb-import-file[hidden] { display: none; }
+.ttb-cursor-config .ttb-profile-actions {
     margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--ttb-edge);
 }
-
-.ttb-cursor-config .ttb-profile-actions select {
-    flex: 1 1 180px;
-}
-
-.ttb-cursor-config .ttb-profile-actions button {
-    flex: 0 0 auto;
-}
-
-/* ========================================================= */
-/*   Cursor State Tabs                                       */
-/* ========================================================= */
-
 .ttb-cursor-config .ttb-tabs {
     display: flex;
-    gap: 2px;
-    margin-bottom: 16px;
-    border-bottom: 2px solid #999;
-    padding-bottom: 0;
     flex-wrap: wrap;
+    gap: 3px;
+    padding-block: 4px;
+    margin-bottom: 10px;
+    border-block: 1px solid var(--ttb-edge);
 }
-
 .ttb-cursor-config .ttb-tab-btn {
-    padding: 6px 12px;
-    border: 1px solid #999;
-    border-bottom: none;
-    border-radius: 4px 4px 0 0;
-    background: #e0e0e0;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: bold;
-    color: #555;
-    transition: background 0.15s, color 0.15s;
+    flex: 1 0 auto;
+    padding-inline: 8px;
+    font-weight: 500;
+    font-size: var(--font-size-13, 13px);
 }
-
-.ttb-cursor-config .ttb-tab-btn:hover {
-    background: #d0d0d0;
+.ttb-cursor-config .ttb-tab-btn:not(:hover, .active) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-text-primary);
 }
-
-.ttb-cursor-config .ttb-tab-btn.active {
-    background: #fff;
-    color: #111;
-    border-bottom: 1px solid #fff;
-    margin-bottom: -2px;
+.ttb-cursor-config :is(.ttb-tab-btn.active, .ttb-name-preset.active, .ttb-ratio-btn.locked):not(:hover) {
+    background: color-mix(in srgb, var(--color-warm-2) 14%, transparent);
+    border-color: var(--ttb-mark);
+    color: var(--color-text-emphatic);
+    font-weight: 600;
 }
-
-.ttb-cursor-config .ttb-tab-content {
-    display: none;
-}
-
-.ttb-cursor-config .ttb-tab-content.active {
-    display: block;
-}
-
-/* ========================================================= */
-/*   State Summary And Native Preview                        */
-/* ========================================================= */
-
-.ttb-cursor-config .ttb-state-summary {
-    margin-bottom: 14px;
-    padding: 12px;
-    border: 1px solid #c8c8c8;
-    border-radius: 8px;
-    background: #f7f7f7;
-    color: #312b24;
-}
-
-.ttb-cursor-config .ttb-state-heading {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-}
-
-.ttb-cursor-config .ttb-state-heading h3 {
-    margin: 0;
-    font-size: 18px;
-    color: #312b24;
-}
-
-.ttb-cursor-config .ttb-state-chips {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.ttb-cursor-config .ttb-state-chip {
-    padding: 3px 8px;
-    border-radius: 999px;
-    border: 1px solid #bbb;
-    background: #ececec;
-    font-size: 11px;
-    color: #555;
-}
-
+.ttb-cursor-config .ttb-tab-content { display: none; }
+.ttb-cursor-config .ttb-tab-content.active { display: block; }
+.ttb-cursor-config .ttb-state-heading { flex: 1 1 200px; }
+.ttb-cursor-config .ttb-state-heading > span { margin-left: 6px; }
+.ttb-cursor-config .ttb-state-heading p:only-child { margin: 0; color: inherit; font-size: inherit; }
 .ttb-cursor-config .ttb-native-preview {
-    margin-top: 8px;
-    padding: 10px 12px;
-    border: 1px dashed #aaa;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.7);
-    font-size: 12px;
-    color: #555;
+    color: var(--ttb-muted);
+    font-size: var(--font-size-12, 12px);
+    padding: 6px 9px;
+    border-radius: 4px;
+    background: var(--ttb-tint);
+    border: 1px dashed var(--ttb-edge);
     cursor: var(--ttb-demo-cursor, auto);
 }
+.ttb-cursor-config .ttb-native-preview:active { cursor: var(--ttb-demo-active-cursor, auto); }
+.ttb-cursor-config .ttb-state-actions { margin-block: 10px; }
+.ttb-cursor-config .ttb-image-row input { flex: 1 1 120px; }
+.ttb-cursor-config .ttb-image-row label,
+.ttb-cursor-config .ttb-state-actions label { flex-basis: 72px; }
+.ttb-cursor-config .ttb-image-row button { width: 32px; padding-inline: 3px; }
 
-.ttb-cursor-config .ttb-native-preview:active {
-    cursor: var(--ttb-demo-active-cursor, var(--ttb-demo-cursor, auto));
+/* Keep source pixels and the name origin independent of the surrounding layout. */
+.ttb-cursor-config .ttb-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 12px;
 }
-
-.ttb-cursor-config .ttb-toggle-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.ttb-cursor-config .ttb-image-row {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-}
-
-.ttb-cursor-config .ttb-image-row input[type="text"] {
-    flex: 1;
-}
-
-/* ========================================================= */
-/*   Cursor Image Actions And Preview                        */
-/* ========================================================= */
-
-.ttb-cursor-config .ttb-browse-btn,
-.ttb-cursor-config .ttb-clear-btn {
-    flex-shrink: 0;
-    width: 32px;
-    height: 28px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-}
-
-.ttb-cursor-config .ttb-preview-container {
-    position: relative;
-    margin: 16px auto;
-    width: fit-content;
-    background: #f0f0f0;
-    padding: 20px;
-    border-radius: 8px;
-    border: 2px solid #ccc;
+.ttb-cursor-config .ttb-preview-container { min-width: 0; }
+.ttb-cursor-config .ttb-preview-stage {
+    display: grid;
+    place-items: center;
+    min-height: 158px;
+    padding: 20px 4px 28px;
+    border: 1px solid var(--ttb-edge);
+    border-radius: 6px;
+    background-color: var(--ttb-tint);
+    background-image: repeating-conic-gradient(var(--ttb-tint) 0 25%, transparent 0 50%);
+    background-size: 24px 24px;
     user-select: none;
-    color: #312b24;
 }
-
 .ttb-cursor-config .ttb-preview-wrapper {
     position: relative;
-    display: inline-block;
+    width: 16px;
+    height: 16px;
 }
-
 .ttb-cursor-config .ttb-preview-img {
     display: block;
     image-rendering: pixelated;
-    image-rendering: crisp-edges;
-    max-width: 128px;
-    max-height: 128px;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    cursor: crosshair !important;
 }
-
 .ttb-cursor-config .ttb-hotspot-dot {
     position: absolute;
     width: 6px;
     height: 6px;
-    background: red;
     border-radius: 50%;
     border: 1px solid white;
-    box-shadow: 0 0 3px rgba(0,0,0,0.5);
+    background: #e51522;
+    box-shadow: 0 0 2px 1px #0009;
     pointer-events: none;
-    left: 0;
-    top: 0;
 }
-
-.ttb-cursor-config .ttb-preview-label {
-    text-align: center;
-    margin-top: 10px;
-    font-size: 12px;
-    color: #666;
+.ttb-cursor-config .ttb-preview-label { text-align: center; }
+.ttb-cursor-config .ttb-preview-container:not(.has-art) .ttb-preview-label,
+.ttb-cursor-config .ttb-preview-container:not(.has-art):not(:has(.ttb-name-drag-label)) { display: none; }
+.ttb-cursor-config .ttb-tab-content:not([data-tab="default"]) .ttb-editor:has(.ttb-preview-container:not(.has-art)) {
+    grid-template-columns: minmax(0, 1fr);
 }
-
-.ttb-cursor-config .ttb-dot-icon {
-    color: red;
-    font-size: 8px;
-}
-
-.ttb-cursor-config .ttb-form-group {
-    margin-bottom: 12px;
-}
-
-.ttb-cursor-config label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 4px;
-}
-
-.ttb-cursor-config input[type="range"] {
-    width: 100%;
-    cursor: pointer;
-}
-
-.ttb-cursor-config .ttb-notes {
-    font-size: 11px;
-    color: #666;
-    margin: 4px 0;
-    line-height: 1.4;
-}
-
-.ttb-cursor-config .ttb-tip {
-    font-style: italic;
-    color: #555 !important;
-}
-
-/* ========================================================= */
-/*   Hotspot, Rotation, And Size Controls                    */
-/* ========================================================= */
-
-.ttb-cursor-config .ttb-state-fields {
-    margin-top: 8px;
-}
-
-.ttb-cursor-config .ttb-size-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.ttb-cursor-config .ttb-size-row input[type="number"] {
-    width: 58px;
-    text-align: center;
-}
-
-.ttb-cursor-config .ttb-size-row span {
-    font-size: 12px;
-    color: #555;
-}
-
-.ttb-cursor-config .ttb-ratio-btn {
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-.ttb-cursor-config .ttb-ratio-btn.locked {
-    color: #4a90d9;
-    border-color: #4a90d9;
-    background: #e8f0fb;
-}
-
-/* ========================================================= */
-/*   Overlay Name Placement                                  */
-/* ========================================================= */
-
-.ttb-cursor-config .ttb-name-preset-row {
-    display: flex;
-    gap: 4px;
-    margin-top: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-}
-
-.ttb-cursor-config .ttb-preset-label {
-    font-size: 11px;
-    font-weight: bold;
-    color: #5d554c;
-}
-
-.ttb-cursor-config .ttb-name-preset {
-    padding: 3px 8px;
-    font-size: 10px;
-    border: 1px solid #999;
-    border-radius: 10px;
-    background: #e8e8e8;
-    color: #4c443b;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-}
-
-.ttb-cursor-config .ttb-name-preset:hover {
-    background: #d0d0d0;
-}
-
-.ttb-cursor-config .ttb-name-preset.active {
-    background: #4a90d9;
-    color: #fff;
-    border-color: #3a7ac0;
-}
-
 .ttb-cursor-config .ttb-name-drag-label {
     position: absolute;
-    font-family: "Signika", sans-serif;
-    font-size: 12px;
-    font-weight: bold;
-    color: #4a90d9;
-    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
-    cursor: grab;
-    white-space: nowrap;
-    pointer-events: auto;
     z-index: 2;
+    font: 600 var(--font-size-13, 13px) var(--font-primary, sans-serif);
+    color: var(--color-text-emphatic);
+    background: var(--ttb-surface);
+    border: 1px solid var(--ttb-edge);
+    border-radius: 4px;
+    padding: 1px 5px;
+    white-space: nowrap;
+    cursor: grab;
 }
-
-.ttb-cursor-config .ttb-name-drag-label:active {
-    cursor: grabbing;
+.ttb-cursor-config .ttb-name-drag-label:active { cursor: grabbing; }
+.ttb-cursor-config .ttb-name-preset-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 10px;
 }
-
-.ttb-cursor-config .ttb-sheet-footer {
-    margin-top: 12px;
-}
-
-/* ========================================================= */
-/*   Advanced Settings Sheet                                 */
-/* ========================================================= */
-
-.ttb-advanced {
-    padding: 10px;
-    max-height: calc(100vh - 110px);
-    overflow-y: auto;
-    color: #e8dfd0;
-}
-
-.ttb-advanced .ttb-advanced-section {
-    margin-bottom: 14px;
-    padding: 12px;
-    border: 1px solid #c8c8c8;
-    border-radius: 8px;
-    background: #f7f7f7;
-    color: #312b24;
-}
-
-.ttb-advanced h3 {
-    margin: 0 0 10px;
-    font-size: 16px;
-    color: #312b24;
-}
-
-.ttb-advanced .ttb-form-group {
-    margin-bottom: 12px;
-}
-
-.ttb-advanced label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 4px;
-}
-
-.ttb-advanced select,
-.ttb-advanced input[type="range"] {
-    width: 100%;
-}
-
-.ttb-advanced .ttb-toggle-label {
+.ttb-cursor-config .ttb-preset-label { grid-column: 1 / -1; font-weight: 600; }
+.ttb-cursor-config .ttb-name-preset { font-size: var(--font-size-13, 13px); }
+.ttb-cursor-config .ttb-try-cursor {
     display: flex;
-    align-items: center;
+    border-radius: 5px;
+    border: 1px solid var(--ttb-edge);
+    margin-top: 12px;
+    overflow: hidden;
+    user-select: none;
+    cursor: var(--ttb-trial, var(--ttb-trial-native)) !important;
+}
+/* These two comparison surfaces deliberately stay different in both themes. */
+.ttb-cursor-config .ttb-try-cursor span {
+    flex: 1;
+    text-align: center;
+    font-size: var(--font-size-13, 13px);
+    padding: 17px 3px;
+    background: var(--color-light-2);
+    color: var(--color-dark-2);
+    pointer-events: none;
+}
+.ttb-cursor-config .ttb-try-cursor span + span {
+    background: var(--color-dark-2);
+    color: var(--color-light-2);
+}
+.ttb-cursor-config .ttb-trial-hint:empty { display: none; }
+.ttb-cursor-config .ttb-adjustments .ttb-form-group { margin-bottom: 8px; }
+.ttb-cursor-config .ttb-adjustments .ttb-form-group label,
+.ttb-advanced .ttb-form-group label[for="ttb-shared-cursor-opacity"] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 5px;
+}
+.ttb-cursor-config .ttb-adjustments label > span,
+.ttb-advanced output {
+    font-variant-numeric: tabular-nums;
+    color: var(--ttb-muted);
+    font-size: var(--font-size-13, 13px);
+}
+.ttb-cursor-config .ttb-size-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 6px;
-    margin: 8px 0;
-    font-weight: bold;
-    cursor: pointer;
+    align-items: end;
 }
+.ttb-cursor-config .ttb-size-row input { display: block; margin-top: 4px; width: 100%; }
+.ttb-cursor-config .ttb-ratio-btn { height: var(--input-height, 32px); }
 
-.ttb-advanced .ttb-toggle-label input {
-    flex: 0 0 auto;
+/* Advanced settings */
+.ttb-advanced .ttb-advanced-section + .ttb-advanced-section {
+    border-top: 1px solid var(--ttb-edge);
+    margin-top: 12px;
+    padding-top: 10px;
 }
-
-.ttb-advanced .ttb-inline-value {
-    float: right;
-    font-size: 12px;
-    color: #666;
+.ttb-advanced h3 {
+    margin: 0 0 8px;
+    color: var(--color-text-emphatic);
+    font-size: var(--font-size-18, 18px);
 }
-
+.ttb-advanced .ttb-shared-options,
+.ttb-advanced .ttb-filters,
 .ttb-advanced .ttb-user-visibility-list {
     display: grid;
-    gap: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 12px;
 }
-
-.ttb-advanced .ttb-notes {
-    font-size: 11px;
-    color: #666;
-    margin: 4px 0;
-    line-height: 1.4;
+.ttb-advanced .ttb-filters { grid-template-columns: 1.25fr 1fr 1fr; }
+.ttb-advanced .ttb-form-group label { display: block; margin-bottom: 4px; }
+.ttb-advanced .ttb-advanced-section > .ttb-toggle-label { margin: 9px 0 3px; }
+.ttb-advanced .ttb-form-group select { text-overflow: ellipsis; }
+.ttb-advanced .ttb-marquee-style {
+    display: grid;
+    grid-template-columns: minmax(92px, auto) minmax(80px, 1fr) minmax(104px, auto);
+    align-items: center;
+    gap: 5px 12px;
+    margin-top: 8px;
 }
-
-.ttb-advanced .ttb-diagnostics-actions {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 8px;
-}
-
+.ttb-advanced .ttb-marquee-style input[type="color"] { width: 100%; }
+.ttb-advanced .ttb-marquee-swatch { grid-area: 1 / 3 / 3 / 4; height: 100%; }
+.ttb-advanced .ttb-marquee-style label { display: flex; justify-content: space-between; gap: 5px; }
+.ttb-advanced .ttb-user-visibility-list { padding-block: 6px; }
+.ttb-advanced .ttb-diagnostics-actions { display: flex; gap: 6px; margin: 5px 0 9px; }
 .ttb-advanced .ttb-diagnostics-output {
-    width: 100%;
-    min-height: 180px;
+    min-height: 154px;
     resize: vertical;
-    font-family: monospace;
-    font-size: 11px;
-    color: #222;
-    background: #fff;
+    font: var(--font-size-12, 12px)/1.4 monospace;
 }
 
-.ttb-advanced .ttb-sheet-footer {
-    margin-top: 12px;
+@container soh (max-width: 530px) {
+    .ttb-cursor-config .ttb-editor,
+    .ttb-advanced .ttb-filters { grid-template-columns: minmax(0, 1fr); }
+    .ttb-advanced .ttb-filters .ttb-form-group {
+        display: grid;
+        grid-template-columns: 35% minmax(0, 1fr);
+        gap: 4px;
+        align-items: center;
+    }
+}
+@container soh (max-width: 435px) {
+    .ttb-advanced .ttb-shared-options,
+    .ttb-advanced .ttb-user-visibility-list { grid-template-columns: minmax(0, 1fr); }
+    .ttb-advanced .ttb-marquee-style { grid-template-columns: auto 1fr; }
+    .ttb-advanced .ttb-marquee-swatch { grid-area: auto; min-height: 28px; }
+    .ttb-cursor-config .ttb-state-actions { display: grid; grid-template-columns: auto 1fr; }
+    .ttb-cursor-config .ttb-image-row label { flex: 1 1 100%; }
 }

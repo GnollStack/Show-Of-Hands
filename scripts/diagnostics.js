@@ -169,7 +169,7 @@ function getGateReason(gates) {
 }
 
 function getDiagnosticsGate() {
-    const activeGMUser = !!game.user?.isGM;
+    const activeGMUser = !!game.user?.isGM && game.user.active !== false;
     const debugMode = getDebugMode();
     const debugLogging = debugMode !== "off";
     const enableMcpDiagnostics = tryGetSetting("enableMcpDiagnostics") === true;
@@ -319,9 +319,15 @@ async function runGatedActionAsync(action, args, handler) {
         };
     }
 
+    const runId = action === "runSmokeTests" ? args?.runId : undefined;
+    if (runId !== undefined && (typeof runId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(runId))) {
+        return { success: false, action, diagnosticsAvailable: true, gate, error: "Invalid smoke run ID." };
+    }
+
+    let reply;
     try {
         const payload = await handler(args ?? {}, gate);
-        return jsonSafeClone({
+        reply = jsonSafeClone({
             success: true,
             action,
             diagnosticsAvailable: true,
@@ -329,7 +335,7 @@ async function runGatedActionAsync(action, args, handler) {
             ...payload
         });
     } catch (error) {
-        return jsonSafeClone({
+        reply = jsonSafeClone({
             success: false,
             action,
             diagnosticsAvailable: true,
@@ -337,6 +343,12 @@ async function runGatedActionAsync(action, args, handler) {
             error: error?.message ?? String(error)
         });
     }
+
+    if (runId === undefined) return reply;
+    // A completed handler can still contain failed assertions. Keep the ID local to this call.
+    const passed = reply.success && reply.report?.passed === true;
+    console.info(MODULE_ID + " | runSmokeTests | " + runId + " | " + (passed ? "passed" : "failed"));
+    return { ...reply, success: passed, runId };
 }
 
 async function runGatedMutationActionAsync(action, args, handler) {
@@ -590,7 +602,9 @@ async function validateCursorAssetsForDiagnostics(args = {}) {
     };
 }
 
-const CLIENT_EVIDENCE_MAX_CHARS = 15000;
+function fitsClientEvidence(value) {
+    return new TextEncoder().encode(JSON.stringify(value)).byteLength <= 15000;
+}
 
 function getClientDiagnosticsSnapshot({ getDebugState } = {}) {
     const settingsSnapshot = collectSettingsSnapshot();
@@ -1019,17 +1033,19 @@ export function createDiagnostics({
 function clientEvidence({ getDebugState } = {}) {
     try {
         const { marqueeLevelFilter, moduleState, ...snapshot } = getClientDiagnosticsSnapshot({ getDebugState });
-        const evidence = { ...snapshot, moduleState: { ...moduleState, marqueeLevelFilter } };
-        if (JSON.stringify(evidence).length > CLIENT_EVIDENCE_MAX_CHARS) {
-            evidence.moduleState = {
-                truncated: true,
-                cursorSharingMode: moduleState?.cursorSharingMode ?? null,
-                cursorPrivateMode: moduleState?.cursorPrivateMode ?? null,
-                marqueeLevelFilter
-            };
+        const evidence = { success: true, ...snapshot, moduleState: { ...moduleState, marqueeLevelFilter } };
+        if (fitsClientEvidence(evidence)) return evidence;
+        evidence.moduleState = {
+            truncated: true,
+            cursorSharingMode: moduleState?.cursorSharingMode ?? null,
+            cursorPrivateMode: moduleState?.cursorPrivateMode ?? null,
+            marqueeLevelFilter
+        };
+        if (!fitsClientEvidence(evidence)) {
+            return { success: false, reason: "Cursor snapshot exceeds the byte limit.", truncated: true };
         }
-        return { success: true, ...evidence };
+        return evidence;
     } catch (error) {
-        return { success: false, reason: error?.message ?? String(error) };
+        return { success: false, reason: String(error?.message ?? error).slice(0, 240) };
     }
 }

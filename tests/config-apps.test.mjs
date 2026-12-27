@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { labelCursorRanges } from '../scripts/settings.js';
 
 class TestApplicationV2 {
     constructor() {
@@ -316,7 +317,105 @@ test('cursor profile persistence failures do not close the form', async () => {
     }
 });
 
-test('cursor image browsing reports a FilePicker rejection without leaking it', async () => {
+test('export downloads just the selected draft and refuses non-portable art without modifying a user', async t => {
+    const originalFormData = foundry.applications.ux.FormDataExtended;
+    const originalDownload = foundry.utils.saveDataToFile;
+    const previousUi = globalThis.ui;
+    t.after(() => {
+        foundry.applications.ux.FormDataExtended = originalFormData;
+        foundry.utils.saveDataToFile = originalDownload;
+        globalThis.ui = previousUi;
+    });
+    const { readProfileFile } = await import('../scripts/cursor-profile.js');
+    const downloads = [], errors = [];
+    const data = { targetUserId: 'recipient', useCustomCursor: true,
+        'states.default.image': 'icons/svg/sword.svg', 'states.default.hotspotX': 83,
+        'states.hover.enabled': true, 'states.hover.rotation': 90 };
+    const app = new CursorConfigApp({targetUserId: 'recipient'});
+    app.element = { reportValidity: () => true };
+    foundry.applications.ux.FormDataExtended = class {
+        constructor(form) { assert.equal(form, app.element); this.object = data; }
+    };
+    foundry.utils.saveDataToFile = (...args) => downloads.push(args);
+    globalThis.ui = { notifications: { error: message => errors.push(message) } };
+    const run = () => CursorConfigApp.DEFAULT_OPTIONS.actions.exportProfile.call(app, { preventDefault() {} });
+    run();
+    assert.equal(downloads.length, 1);
+    const [json, type, name] = downloads[0];
+    assert.equal(name, 'show-of-hands-cursors.json');
+    assert.equal(type, 'application/json');
+    assert.equal(json.includes('recipient'), false);
+    const profile = await readProfileFile(new Blob([json]));
+    assert.equal(profile.cursorStates.default.hotspotX, 83);
+    assert.equal(profile.cursorStates.hover.rotation, 90);
+    data['states.hover.image'] = 'https://example.invalid/icon.png?credential=secret';
+    run();
+    assert.equal(downloads.length, 1);
+    assert.equal(errors.length, 1);
+    assert.doesNotMatch(errors[0], /secret/);
+});
+
+test('cursor settings recheck browse permission at activation and leave manual paths available', async t => {
+    const previousGame = globalThis.game;
+    const previousUi = globalThis.ui;
+    t.after(() => {
+        globalThis.game = previousGame;
+        globalThis.ui = previousUi;
+    });
+    let allowed = true;
+    const user = { id: 'p', name: 'Player', isGM: false, can: key => key === 'FILES_BROWSE' && allowed };
+    globalThis.game = { user, users: { get: () => user, map: fn => [fn(user)] } };
+    const messages = [];
+    globalThis.ui = { notifications: { warn: msg => messages.push(msg) } };
+    const app = new CursorConfigApp();
+    assert.equal((await app._prepareContext()).canBrowseFiles, true);
+    allowed = false;
+    assert.equal((await app._prepareContext()).canBrowseFiles, false);
+    await CursorConfigApp.DEFAULT_OPTIONS.actions.browseCursorImage.call(app, { preventDefault() {} }, {});
+    assert.match(messages[0], /image path/);
+});
+
+test('closing Browse returns focus once without stealing focus from another window', async t => {
+    const previousGame = globalThis.game;
+    const apps = foundry.applications.apps;
+    const original = apps.FilePicker;
+    t.after(() => {
+        globalThis.game = previousGame;
+        apps.FilePicker = original;
+    });
+    globalThis.game = { user: { can: () => true } };
+    let picker;
+    apps.FilePicker = { implementation: class extends EventTarget {
+        async browse() { picker = this; }
+    } };
+    const doc = { body: {} };
+    const focus = t.mock.fn();
+    const target = { ownerDocument: doc, isConnected: true, closest: () => null, focus };
+    const open = () => CursorConfigApp.DEFAULT_OPTIONS.actions.browseCursorImage.call(
+        new CursorConfigApp({ targetUserId: 'gm' }), { preventDefault() {} }, target);
+    doc.activeElement = doc.body;
+    await open();
+    picker.dispatchEvent(new Event('close'));
+    picker.dispatchEvent(new Event('close'));
+    assert.equal(focus.mock.callCount(), 1);
+    doc.activeElement = {};
+    await open();
+    picker.dispatchEvent(new Event('close'));
+    doc.activeElement = doc.body;
+    await open();
+    target.isConnected = false;
+    picker.dispatchEvent(new Event('close'));
+    assert.equal(focus.mock.callCount(), 1);
+});
+
+test('cursor image browsing reports a FilePicker rejection without leaking it', async t => {
+    const previousGame = globalThis.game;
+    const previousUi = globalThis.ui;
+    t.after(() => {
+        globalThis.game = previousGame;
+        globalThis.ui = previousUi;
+    });
+    globalThis.game = { user: { can: key => key === 'FILES_BROWSE' } };
     const browseError = new Error('browse failed');
     let browseCalls = 0;
     class RejectingFilePicker {
@@ -464,13 +563,32 @@ test('Advanced Settings updates the opacity readout while its slider moves', () 
     };
 
     app._onRender({}, {});
-    assert.equal(output.textContent, '0.55');
+    assert.equal(output.textContent, '55%');
 
     slider.value = '0.8';
     slider.listeners.get('input')();
-    assert.equal(output.textContent, '0.8');
+    assert.equal(output.textContent, '80%');
 
     app._onRender({}, { window: { detached: true } });
     app._onRender({}, { window: { detached: false } });
     assert.equal(addCount, 1, 'moving the existing detached DOM must not duplicate the listener');
+});
+
+test('the two inner range controls inherit the displayed label without overriding a supplied name', () => {
+    const names = new Map();
+    const input = key => ({
+        hasAttribute: attr => names.has(key + attr),
+        setAttribute: (attr, value) => names.set(key + attr, value)
+    });
+    const picker = {
+        closest: () => ({ querySelector: () => ({ textContent: '  Cursorgröße ' }) }),
+        querySelectorAll: () => [input('slider'), input('number')]
+    };
+    const form = { elements: { namedItem: name => name === 'show-of-hands.shared-cursor-size' ? picker : null } };
+    labelCursorRanges(form);
+    assert.equal(names.get('slideraria-label'), 'Cursorgröße');
+    assert.equal(names.get('numberaria-label'), 'Cursorgröße');
+    names.set('numberaria-label', 'Custom');
+    labelCursorRanges(form);
+    assert.equal(names.get('numberaria-label'), 'Custom');
 });

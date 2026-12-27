@@ -3,7 +3,7 @@
   "title": "Show of Hands: Targeting & Cursors",
   "type": "module",
   "description": "Target tokens with middle-click, select groups with a drag, and share custom per-player cursors with your table.",
-  "version": "14.2.6",
+  "version": "14.3.0",
   "authors": [
     {
       "name": "GnollStack",
@@ -44,9 +44,14 @@
     {
       "type": "screenshot",
       "url": "https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-cursor-settings.png",
-      "caption": "Cursor Settings window with per-state images and live preview"
+      "caption": "Cursor Settings in the light theme with click point and shared name placement"
+    },
+    {
+      "type": "screenshot",
+      "url": "https://raw.githubusercontent.com/GnollStack/bakshis-bazaar-archives/main/show-of-hands/images/show-of-hands-advanced-settings.png",
+      "caption": "Advanced Settings in the dark theme with cursor visibility and marquee options"
     }
   ],
   "manifest": "https://github.com/GnollStack/Show-Of-Hands/releases/latest/download/module.json",
-  "download": "https://github.com/GnollStack/Show-Of-Hands/releases/download/V14.2.6/show-of-hands.zip"
+  "download": "https://github.com/GnollStack/Show-Of-Hands/releases/download/V14.3.0/show-of-hands.zip"
 }

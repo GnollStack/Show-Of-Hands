@@ -1,0 +1,719 @@
+{
+  "name": "player-cursor-privacy",
+  "module": "show-of-hands",
+  "verification": "enforce",
+  "requires": {
+    "world": "mcp-standards-14371-dec12",
+    "bridgeBuild": true,
+    "activeModules": [
+      "show-of-hands",
+      "lib-wrapper"
+    ],
+    "modules": [
+      "show-of-hands"
+    ],
+    "roles": {
+      "gm": 4,
+      "player": 1,
+      "player2": 1
+    }
+  },
+  "clients": [
+    {
+      "as": "gm"
+    },
+    {
+      "as": "player",
+      "mode": "real-gpu",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      }
+    },
+    {
+      "as": "player2",
+      "browser": "edge",
+      "mode": "real-gpu",
+      "viewport": {
+        "width": 1024,
+        "height": 850
+      }
+    }
+  ],
+  "expectCleanup": [
+    {
+      "on": "gm",
+      "storedSettings": true
+    },
+    { "on": "gm", "clientState": "camera" },
+    { "on": "gm", "clientState": "selection" },
+    { "on": "gm", "clientState": "targets" },
+    {
+      "on": "gm",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "cursor-sharing-mode"
+      }
+    },
+    { "on": "player", "clientState": "camera" },
+    { "on": "player", "clientState": "selection" },
+    { "on": "player", "clientState": "targets" },
+    {
+      "on": "player",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "cursor-sharing-mode"
+      }
+    },
+    { "on": "player2", "clientState": "camera" },
+    { "on": "player2", "clientState": "selection" },
+    { "on": "player2", "clientState": "targets" },
+    {
+      "on": "player2",
+      "setting": {
+        "namespace": "show-of-hands",
+        "key": "cursor-sharing-mode"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.begin();",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.begin();",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.begin();",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shared movement on all three clients",
+      "together": [
+        {
+          "on": "gm",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3470, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2680 }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "on": "player",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3490, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2697 }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "on": "player2",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3510, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2714 }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('private');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Private ping on all three clients",
+      "together": [
+        {
+          "on": "gm",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3470, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2680 }
+                }
+              },
+              {
+                "type": "canvasClick",
+                "scenePoint": { "x": 3520, "y": 2720 },
+                "holdMs": 1060
+              }
+            ]
+          }
+        },
+        {
+          "on": "player",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3490, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2697 }
+                }
+              },
+              {
+                "type": "canvasClick",
+                "scenePoint": { "x": 3540, "y": 2720 },
+                "holdMs": 1060
+              }
+            ]
+          }
+        },
+        {
+          "on": "player2",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3510, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2714 }
+                }
+              },
+              {
+                "type": "canvasClick",
+                "scenePoint": { "x": 3560, "y": 2720 },
+                "holdMs": 1060
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('private');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shared movement on all three clients",
+      "together": [
+        {
+          "on": "gm",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3490, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2697 }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "on": "player",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3510, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2714 }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "on": "player2",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3530, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2731 }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('private');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Private ping on all three clients",
+      "together": [
+        {
+          "on": "gm",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3490, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2697 }
+                }
+              },
+              {
+                "type": "canvasClick",
+                "scenePoint": { "x": 3540, "y": 2720 },
+                "holdMs": 1060
+              }
+            ]
+          }
+        },
+        {
+          "on": "player",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3510, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2714 }
+                }
+              },
+              {
+                "type": "canvasClick",
+                "scenePoint": { "x": 3560, "y": 2720 },
+                "holdMs": 1060
+              }
+            ]
+          }
+        },
+        {
+          "on": "player2",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3530, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2731 }
+                }
+              },
+              {
+                "type": "canvasClick",
+                "scenePoint": { "x": 3580, "y": 2720 },
+                "holdMs": 1060
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('private');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('private');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.mode('share');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shared movement on all three clients",
+      "together": [
+        {
+          "on": "gm",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3510, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2714 }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "on": "player",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3530, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2731 }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "on": "player2",
+          "input": {
+            "actions": [
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3550, "y": 2730 }
+                }
+              },
+              {
+                "type": "hover",
+                "target": {
+                  "scenePoint": { "x": 3560, "y": 2748 }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "together": [
+        {
+          "on": "gm",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        },
+        {
+          "on": "player2",
+          "evaluate": {
+            "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.peers('share');",
+            "expect": { "equals": true }
+          }
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "on": "gm",
+      "evaluate": {
+        "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.restore();",
+        "expect": { "equals": true }
+      }
+    },
+    {
+      "on": "player",
+      "evaluate": {
+        "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.restore();",
+        "expect": { "equals": true }
+      }
+    },
+    {
+      "on": "player2",
+      "evaluate": {
+        "code": "const t=await import(foundry.utils.getRoute('modules/show-of-hands/tests/scenarios/cursor-probe.mjs'));return t.restore();",
+        "expect": { "equals": true }
+      }
+    }
+  ]
+}

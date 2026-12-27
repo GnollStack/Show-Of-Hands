@@ -5,6 +5,7 @@
  */
 
 import { MODULE_ID, LEGACY_MODULE_ID, DEBUG_MODES, DEFAULT_CURSOR_PATH, DEFAULT_HOTSPOT, CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, CURSOR_STATE_KEYS, debugLog } from './constants.js';
+import { DEFAULT_MARQUEE_STYLE } from './advanced-settings-core.js';
 
 const CURRENT_SETTINGS_VERSION = 5;
 export const USER_CURSOR_CONFIG_FLAG = "cursorConfig";
@@ -310,6 +311,28 @@ export const SETTING_DEFINITIONS = Object.freeze([
         choices: MARQUEE_COUNT_CORNERS
     },
     {
+        key: "marquee-ignore-defeated",
+        scope: "client",
+        config: false,
+        type: Boolean,
+        defaultValue: false
+    },
+    {
+        key: "marquee-style",
+        scope: "client",
+        config: false,
+        type: Object,
+        defaultValue: DEFAULT_MARQUEE_STYLE
+    },
+    {
+        key: "gm-cursor-emphasis",
+        scope: "client",
+        config: false,
+        type: Boolean,
+        defaultValue: false,
+        onChange: "overlayGmEmphasis"
+    },
+    {
         key: "shared-cursor-size",
         name: "Shared Cursor Size",
         hint: "The size (in pixels) at which other players' cursors appear on your screen.",
@@ -463,6 +486,20 @@ export const SETTING_CHOICES = Object.freeze(Object.fromEntries(
         .filter(definition => definition.choices)
         .map(definition => [definition.key, Object.freeze(Object.keys(definition.choices))])
 ));
+
+// V14 labels the range-picker host, leaving its two focusable inputs unnamed.
+export function labelCursorRanges(form) {
+    for (const key of Object.keys(SETTING_RANGES)) {
+        const picker = form?.elements.namedItem(MODULE_ID + "." + key);
+        const label = picker?.closest(".form-group")?.querySelector("label")?.textContent.trim();
+        if (!label) continue;
+        for (const input of picker.querySelectorAll('input[type="range"], input[type="number"]')) {
+            if (!input.hasAttribute("aria-label") && !input.hasAttribute("aria-labelledby")) {
+                input.setAttribute("aria-label", label);
+            }
+        }
+    }
+}
 
 export const SETTING_RANGES = Object.freeze(Object.fromEntries(
     SETTING_DEFINITIONS
@@ -721,12 +758,25 @@ export function getCursorSharingMode() {
     return getChoiceSetting("cursor-sharing-mode", CURSOR_SHARING_MODES, "share");
 }
 
+// Session-only override. Neither migration nor leaving this mode can change
+// the saved choice (including Receive Only or an existing Private setting).
+let temporaryPrivacy = false;
+
+export function isTemporaryPrivacyActive() {
+    return temporaryPrivacy;
+}
+
+export function toggleTemporaryPrivacy() {
+    temporaryPrivacy = !temporaryPrivacy && getCursorSharingMode() !== "private";
+    return temporaryPrivacy;
+}
+
 export function isCursorBroadcastEnabled() {
-    return getCursorSharingMode() === "share";
+    return !temporaryPrivacy && getCursorSharingMode() === "share";
 }
 
 export function isCursorPrivateMode() {
-    return getCursorSharingMode() === "private";
+    return temporaryPrivacy || getCursorSharingMode() === "private";
 }
 
 export function getMarqueeTokenFilter() {

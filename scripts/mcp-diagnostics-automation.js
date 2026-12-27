@@ -8,7 +8,13 @@ export const FIXTURE_PREFIX = "SOH-MCP-FIXTURE";
 export const LEGACY_FIXTURE_PREFIX = "TTB-MCP-FIXTURE";
 export const FIXTURE_FLAG = "mcpAutomationFixture";
 
-const MARQUEE_FILTER_SAMPLES = Object.freeze(["all", "hostile", "neutral", "friendly", "nonFriendly"]);
+const EXPECTED_LABELS = Object.freeze({
+    all: ["Friendly", "Hostile", "Neutral"],
+    hostile: ["Hostile"],
+    neutral: ["Neutral"],
+    friendly: ["Friendly"],
+    nonFriendly: ["Hostile", "Neutral"]
+});
 
 function collectionSize(collection) {
     if (!collection) return 0;
@@ -38,7 +44,7 @@ function getWorldId() {
 
 function normalizeRunId(runId) {
     if (runId === undefined || runId === null || runId === "") {
-        return `run-${Date.now().toString(36)}`;
+        return `run-${crypto.randomUUID()}`;
     }
 
     const normalized = String(runId);
@@ -186,13 +192,16 @@ async function exerciseMarqueeFilters(createdTokens, scene) {
     const results = [];
     let primaryError = null;
     try {
-        for (const filter of MARQUEE_FILTER_SAMPLES) {
+        for (const [filter, expected] of Object.entries(EXPECTED_LABELS)) {
             await game.settings.set(MODULE_ID, "marquee-token-filter", filter);
+            const matched = tokenDocs
+                .filter(document => tokenMatchesMarqueeFilter(makeFilterToken(document)))
+                .map(document => document.name);
+            const labels = matched.map(name => name.split("-").at(-1)).sort();
             results.push({
-                filter,
-                matched: tokenDocs
-                    .filter(document => tokenMatchesMarqueeFilter(makeFilterToken(document)))
-                    .map(document => document.name)
+                filter, matched, expected, actual: labels,
+                pass: game.settings.get(MODULE_ID, "marquee-token-filter") === filter
+                    && JSON.stringify(labels) === JSON.stringify(expected)
             });
         }
     } catch (error) {
@@ -213,6 +222,7 @@ async function exerciseMarqueeFilters(createdTokens, scene) {
 
     return {
         restoredSetting: "marquee-token-filter",
+        restored: game.settings.get(MODULE_ID, "marquee-token-filter") === originalFilter,
         originalFilter,
         results
     };
@@ -228,8 +238,10 @@ async function cleanupFixturesInScene(scene, { runId } = {}) {
     }
 
     const remainingFixtures = findFixtureTokens({ runId, scene });
+    const cleanupVerified = !remainingFixtures.length && tokenIds.every(id => !scene.tokens.get(id));
     return {
-        success: true,
+        success: cleanupVerified,
+        cleanupVerified,
         runId: runId ?? null,
         fixturePrefix: FIXTURE_PREFIX,
         fixtureFlag: FIXTURE_FLAG,
@@ -256,30 +268,42 @@ export async function runAutomation({
     if (!scene) throw new Error("MCP Diagnostics Automation requires an active scene.");
 
     const normalizedRunId = normalizeRunId(runId);
-    const cleanupBeforeRunId = runId ? normalizedRunId : null;
     const before = getSceneCounts(scene);
     const steps = [];
+    const checks = [];
 
     if (cleanupBefore !== false) {
+        // A generated ID must never turn pre-cleanup into an all-runs delete.
+        const result = await cleanupFixturesInScene(scene, { runId: normalizedRunId });
+        if (!result.cleanupVerified) throw new Error("Previous fixtures remain for this run.");
         steps.push({
-            step: "cleanupBefore",
-            result: await cleanupFixturesInScene(scene, { runId: cleanupBeforeRunId })
+            step: "cleanupBefore", name: "cleanupBefore", pass: true, result
         });
     }
 
     let cleanupResult = null;
+    let createdTokens = [];
     let primaryError = null;
     try {
-        const createdTokens = await createTokenFixtures(scene, normalizedRunId);
+        createdTokens = await createTokenFixtures(scene, normalizedRunId);
         steps.push({
-            step: "createFixtures",
+            step: "createFixtures", name: "createFixtures",
+            pass: createdTokens.length === 3 && new Set(createdTokens.map(t => t.id)).size === 3
+                && createdTokens.every(t => isFixtureToken(scene.tokens.get(t.id), { runId: normalizedRunId, scene })),
             createdCount: createdTokens.length,
             createdTokens
         });
 
+        const result = await exerciseMarqueeFilters(createdTokens, scene);
+        for (const { filter, pass, actual, expected } of result.results) {
+            checks.push({
+                name: "filter-" + filter, status: pass ? "pass" : "fail",
+                details: { expected, actual }
+            });
+        }
         steps.push({
-            step: "exerciseMarqueeFilters",
-            result: await exerciseMarqueeFilters(createdTokens, scene)
+            step: "exerciseMarqueeFilters", name: "exerciseMarqueeFilters",
+            pass: result.restored && result.results.every(entry => entry.pass), result
         });
     } catch (error) {
         primaryError = error;
@@ -289,7 +313,8 @@ export async function runAutomation({
             try {
                 cleanupResult = await cleanupFixturesInScene(scene, { runId: normalizedRunId });
                 steps.push({
-                    step: "cleanupAfter",
+                    step: "cleanupAfter", name: "cleanupAfter",
+                    pass: cleanupResult.cleanupVerified && createdTokens.every(token => !scene.tokens.get(token.id)),
                     result: cleanupResult
                 });
             } catch (cleanupError) {
@@ -302,7 +327,7 @@ export async function runAutomation({
 
     const remainingFixtures = findFixtureTokens({ runId: normalizedRunId, scene }).length;
     return {
-        success: true,
+        success: steps.every(step => step.pass),
         runId: normalizedRunId,
         fixturePrefix: FIXTURE_PREFIX,
         fixtureFlag: FIXTURE_FLAG,
@@ -312,6 +337,7 @@ export async function runAutomation({
         cleanupAfter: cleanupAfter !== false,
         cleanupResult,
         remainingFixtures,
+        checks,
         steps
     };
 }

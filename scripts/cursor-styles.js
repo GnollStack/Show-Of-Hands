@@ -281,6 +281,14 @@ export async function getRotatedCursor(imageSrc, hotspotX, hotspotY, degrees, ta
     return processLoadedCursor(img, hotspotX, hotspotY, degrees, targetWidth, targetHeight);
 }
 
+// The editor uses the same rasterizer, offsets and CSS escaping on an already
+// loaded preview. Never commit a trial cursor to the document's root styles.
+export function cursorValueFromImage(img, state, fallback) {
+    const processed = processLoadedCursor(img, state.hotspotX, state.hotspotY, state.rotation, state.width, state.height);
+    const { hotspotX, hotspotY } = processed ?? state;
+    return buildCursorUrl(processed?.dataUrl ?? state.image) + ' ' + hotspotX + ' ' + hotspotY + ', ' + fallback;
+}
+
 async function buildCursorValue(state, fallback, disabledFallback = fallback) {
     if (state?.enabled === false) {
         return disabledFallback;
@@ -290,19 +298,9 @@ async function buildCursorValue(state, fallback, disabledFallback = fallback) {
         return fallback;
     }
 
-    const rotation = state.rotation || 0;
-    const targetWidth = state.width || 0;
-    const targetHeight = state.height || 0;
-
     try {
         const testImg = await loadImage(state.image);
-        const processed = processLoadedCursor(testImg, state.hotspotX, state.hotspotY, rotation, targetWidth, targetHeight);
-        if (processed) {
-            debugLog("cursor", `buildCursorValue: processed image -> hotspot=(${processed.hotspotX},${processed.hotspotY}), dataUrl length=${processed.dataUrl.length}`);
-            return `${buildCursorUrl(processed.dataUrl)} ${processed.hotspotX} ${processed.hotspotY}, ${fallback}`;
-        }
-        debugLog("cursor", `buildCursorValue: image loaded OK -> ${testImg.width}x${testImg.height}px, src="${state.image}"`);
-        return `${buildCursorUrl(state.image)} ${state.hotspotX} ${state.hotspotY}, ${fallback}`;
+        return cursorValueFromImage(testImg, state, fallback);
     } catch (e) {
         console.warn(`${MODULE_ID} | Cursor image FAILED to load: "${state.image}"`, e);
         debugLog("cursor", `buildCursorValue: IMAGE LOAD FAILED for "${state.image}" -> falling back to ${fallback}`);

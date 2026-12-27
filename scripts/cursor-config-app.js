@@ -6,9 +6,10 @@
 
 import { MODULE_ID, CURSOR_POINTER_SIZE, CURSOR_SIZE_MAX, CURSOR_SOURCE_HOTSPOT_MAX, CURSOR_STATE_KEYS, CURSOR_STATE_DETAILS, NAME_POSITION_PRESETS, NAME_LABEL_OFFSET_SCALE, debugLog } from './constants.js';
 import { getDefaultUserCursorConfig, getUserCursorConfig, setUserCursorConfig, summarizeCursorConfigForLog } from './settings.js';
-import { applyCursorStyles } from './cursor-styles.js';
+import { applyCursorStyles, cursorValueFromImage } from './cursor-styles.js';
+import { profileFromForm, readProfileFile, validatePortableProfile } from './cursor-profile.js';
 import { refreshSharedCursorImage } from './cursor-sharing.js';
-import { computeCursorPreviewGeometry, computeCursorSourceHotspotBounds } from './cursor-geometry-core.js';
+import { computeCursorPreviewGeometry, computeCursorSourceHotspotBounds, pickSourceHotspot } from './cursor-geometry-core.js';
 
 function escapeHtml(value) {
     // Use Foundry's escaper when it exists; keep a tiny fallback for tests and
@@ -125,6 +126,10 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             browseCursorImage: CursorConfigApp.#onBrowseCursorImage,
             clearCursorImage: CursorConfigApp.#onClearCursorImage,
             copyProfile: CursorConfigApp.#onCopyProfile,
+            copyState: CursorConfigApp.#onCopyState,
+            resetState: CursorConfigApp.#onResetState,
+            exportProfile: CursorConfigApp.#onExportProfile,
+            importProfile: CursorConfigApp.#onImportProfile,
             resetAll: CursorConfigApp.#onResetAll,
             resetProfile: CursorConfigApp.#onResetProfile,
             selectCursorTab: CursorConfigApp.#onSelectCursorTab,
@@ -133,11 +138,11 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         window: {
             title: "Cursor Configuration",
             icon: "fas fa-mouse-pointer",
-            resizable: false
+            resizable: true
         },
         position: {
             width: 760,
-            height: 720
+            height: 740
         },
         classes: ["show-of-hands", "cursor-config"]
     };
@@ -165,6 +170,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
                 ...details,
                 disabledFallbackLabel: details.disabledFallbackKey ? CURSOR_STATE_DETAILS[details.disabledFallbackKey]?.label ?? "Default" : null,
                 ...states[key],
+                copySources: CURSOR_STATE_KEYS.filter(other => other !== key).map(other => CURSOR_STATE_DETAILS[other]),
                 hotspotMax: CURSOR_SOURCE_HOTSPOT_MAX
             };
         });
@@ -172,16 +178,17 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         const nameOffset = config.nameOffset;
         return {
             states: statesArray,
+            canBrowseFiles: game.user.can("FILES_BROWSE"),
             canConfigureUsers: game.user.isGM,
             users: game.users.map(user => ({
                 id: user.id,
                 name: user.name,
                 selected: user.id === targetUser.id
             })),
-            copyUsers: game.users.map(user => ({
+            copyUsers: game.user.isGM ? game.users.map(user => ({
                 id: user.id,
                 name: user.name
-            })),
+            })).filter(user => user.id !== targetUser.id) : [],
             targetUserId: targetUser.id,
             playerName: targetUser.name,
             useCustomCursor: config.useCustomCursor,
@@ -256,7 +263,14 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
 
         if (!previewImg) return;
 
+        const trial = section.querySelector('.ttb-try-cursor');
+        const hint = section.querySelector('.ttb-trial-hint');
+        if (trial) trial.style.removeProperty('--ttb-trial');
+        if (hint) hint.textContent = hasLoadedImage ? ""
+            : inputs.image?.value ? (previewImg.complete ? "Image unavailable. Check the path." : "Loading image…")
+                : "Using the native cursor for this state.";
         const wrapper = previewImg.closest?.('.ttb-preview-wrapper');
+        section.querySelector('.ttb-preview-container')?.classList?.toggle('has-art', hasLoadedImage);
         if (!hasLoadedImage) {
             // Keep a small anchor for the overlay-name preview, but do not show
             // fabricated cursor geometry or a stale hotspot for empty/broken art.
@@ -303,6 +317,40 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             hotspotDot.style.top = `${preview.hotspotY - 3}px`;
         }
         CursorConfigApp.#queueNameLabelPosition(section);
+        if (trial?.matches(':hover')) CursorConfigApp.#tryCursor(section);
+    }
+
+    static #tryCursor(section) {
+        const inputs = CursorConfigApp.#getStateInputs(section);
+        const img = inputs.previewImg;
+        const pad = section.querySelector('.ttb-try-cursor');
+        if (!pad || !img?.complete || !img.naturalWidth || !inputs.image.value) return;
+        const state = {
+            image: inputs.image.value,
+            hotspotX: Number(inputs.hotspotX.value), hotspotY: Number(inputs.hotspotY.value),
+            rotation: Number(inputs.rotation.value),
+            width: Number(inputs.width.value), height: Number(inputs.height.value)
+        };
+        try {
+            const fallback = CURSOR_STATE_DETAILS[inputs.key].nativeCursor;
+            pad.style.setProperty('--ttb-trial', cursorValueFromImage(img, state, fallback));
+        } catch {
+            section.querySelector('.ttb-trial-hint').textContent = "Could not prepare this image. Try a local file.";
+        }
+    }
+
+    static #pickHotspot(section, event) {
+        const { previewImg, width, height, rotation, hotspotX, hotspotY } = CursorConfigApp.#getStateInputs(section);
+        if (!previewImg.complete || !previewImg.naturalWidth) return;
+        const { naturalWidth: w, naturalHeight: h } = previewImg;
+        const geometry = computeCursorPreviewGeometry(w, h, Number(width.value), Number(height.value), 0, 0, Number(rotation.value));
+        const rect = previewImg.closest('.ttb-preview-wrapper').getBoundingClientRect();
+        const point = pickSourceHotspot(geometry, rect, event.clientX, event.clientY, w, h);
+        if (!point) return;
+        hotspotX.value = point.x;
+        hotspotY.value = point.y;
+        CursorConfigApp.#updateStatePreview(section);
+        return true;
     }
 
     static #queueNameLabelPosition(section) {
@@ -346,7 +394,8 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         const trimmedPath = path?.trim?.() ?? path ?? "";
         if (imageInput) imageInput.value = trimmedPath;
         if (previewImg) {
-            previewImg.src = trimmedPath || '';
+            if (trimmedPath) previewImg.src = trimmedPath;
+            else previewImg.removeAttribute('src');
             previewImg.style.display = trimmedPath ? 'block' : 'none';
         }
         CursorConfigApp.#updateStatePreview(section);
@@ -359,8 +408,10 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         const { image: img, hotspotX: xS, hotspotY: yS, rotation: rS, width: wS, height: hS, enabled: en, previewImg: preview } = inputs;
 
         if (img) img.value = state.image;
-        if (xS) xS.value = state.hotspotX;
-        if (yS) yS.value = state.hotspotY;
+        // A slider still bounded to the previous, smaller artwork would
+        // silently clamp an imported or copied hotspot before the new load.
+        if (xS) { xS.max = CURSOR_SOURCE_HOTSPOT_MAX; xS.value = state.hotspotX; }
+        if (yS) { yS.max = CURSOR_SOURCE_HOTSPOT_MAX; yS.value = state.hotspotY; }
         if (rS) rS.value = state.rotation || 0;
         if (wS) wS.value = state.width || '';
         if (hS) hS.value = state.height || '';
@@ -369,17 +420,22 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             en.dispatchEvent(new Event('change'));
         }
         if (preview) {
-            preview.src = state.image || '';
+            if (state.image) preview.src = state.image;
+            else preview.removeAttribute?.('src');
             preview.style.display = state.image ? 'block' : 'none';
             preview.style.width = '';
             preview.style.height = '';
         }
+        inputs.ratioBtn?.setAttribute('aria-pressed', 'false');
+        inputs.ratioBtn?.classList.remove('locked');
         CursorConfigApp.#updateStatePreview(section);
     }
 
     static #setActiveNamePreset(previewContainer, presetName) {
         previewContainer?.querySelectorAll('.ttb-name-preset').forEach(button => {
-            button.classList.toggle('active', button.dataset.preset === presetName);
+            const selected = button.dataset.preset === presetName;
+            button.classList.toggle('active', selected);
+            button.setAttribute('aria-pressed', String(selected));
         });
     }
 
@@ -422,10 +478,14 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         const tab = target.dataset.tab;
         const html = this.element;
         html.querySelectorAll('.ttb-tab-btn').forEach(button => {
-            button.classList.toggle('active', button.dataset.tab === tab);
+            const selected = button.dataset.tab === tab;
+            button.classList.toggle('active', selected);
+            button.setAttribute('aria-pressed', String(selected));
         });
         html.querySelectorAll('.ttb-tab-content').forEach(content => {
             content.classList.toggle('active', content.dataset.tab === tab);
+            // A hidden tab has zero-size art and labels during load/import.
+            if (content.dataset.tab === tab) CursorConfigApp.#queueNameLabelPosition(content);
         });
     }
 
@@ -434,8 +494,9 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         const targetUser = game.users.get(this.targetUserId) ?? game.user;
         const confirmed = await confirmCursorProfileAction({
             title: "Reset Cursor Profile",
-            content: `<p>Reset <strong>${escapeHtml(targetUser.name)}</strong>'s cursor profile to defaults?</p>`,
-            fallback: `Reset ${targetUser.name}'s cursor profile to defaults?`
+            content: `<p>Replace the saved profile for <strong>${escapeHtml(targetUser.name)}</strong> with defaults now? Any unsaved edits will be lost.</p>`,
+            fallback: `Reset the saved profile for ${targetUser.name} now and discard unsaved edits?`,
+            yesLabel: "Reset saved profile"
         });
         if (!confirmed) return;
 
@@ -465,8 +526,9 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         }
         const confirmed = await confirmCursorProfileAction({
             title: "Copy Cursor Profile",
-            content: `<p>Copy <strong>${escapeHtml(sourceUser.name)}</strong>'s cursor profile to <strong>${escapeHtml(targetUser.name)}</strong>?</p>`,
-            fallback: `Copy ${sourceUser.name}'s cursor profile to ${targetUser.name}?`
+            content: `<p>Replace the saved profile for <strong>${escapeHtml(targetUser.name)}</strong> with the profile from <strong>${escapeHtml(sourceUser.name)}</strong> now? Any unsaved edits will be lost.</p>`,
+            fallback: `Copy ${sourceUser.name}'s cursor profile to ${targetUser.name} now and discard unsaved edits?`,
+            yesLabel: "Copy profile"
         });
         if (!confirmed) return;
 
@@ -487,6 +549,10 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
 
     static async #onBrowseCursorImage(event, target) {
         event.preventDefault();
+        if (!game.user.can("FILES_BROWSE")) {
+            ui.notifications.warn("File browsing requires permission. Enter the image path or ask your GM.");
+            return;
+        }
         const section = CursorConfigApp.#getStateSection(target);
         const stateKey = section?.dataset.tab;
         const imageInput = section?.querySelector(`input[name="states.${stateKey}.image"]`);
@@ -505,6 +571,13 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
                 this._formDirty = true;
             }
         });
+        // Foundry can leave focus on the page body after closing a nested picker.
+        fp.addEventListener?.("close", () => {
+            const doc = target.ownerDocument;
+            if (target.isConnected && doc?.activeElement === doc?.body) {
+                target.focus({ preventScroll: true });
+            }
+        }, { once: true });
         try {
             await fp.browse();
         } catch (error) {
@@ -535,9 +608,72 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         this._formDirty = true;
     }
 
+    static #onCopyState(event, target) {
+        event.preventDefault();
+        const section = CursorConfigApp.#getStateSection(target);
+        const key = section.querySelector('.ttb-state-source').value;
+        if (!CURSOR_STATE_KEYS.includes(key) || section.dataset.tab === key) return;
+        const profile = profileFromForm(new foundry.applications.ux.FormDataExtended(this.element).object);
+        CursorConfigApp.#resetStateSection(section, { ...profile.cursorStates[key], enabled: true });
+        this._formDirty = true;
+        ui.notifications.info("Copied " + CURSOR_STATE_DETAILS[key].tabLabel + " into " + CURSOR_STATE_DETAILS[section.dataset.tab].tabLabel + ". Save to apply.");
+    }
+
+    static #onResetState(event, target) {
+        event.preventDefault();
+        const section = CursorConfigApp.#getStateSection(target);
+        CursorConfigApp.#resetStateSection(section, getDefaultUserCursorConfig().cursorStates[section.dataset.tab]);
+        this._formDirty = true;
+        ui.notifications.info("Reset this cursor state. Save to apply.");
+    }
+
+    static #onExportProfile(event) {
+        event.preventDefault();
+        if (!this.element.reportValidity()) return;
+        try {
+            const profile = profileFromForm(new foundry.applications.ux.FormDataExtended(this.element).object);
+            const json = JSON.stringify(validatePortableProfile(profile), null, 2);
+            foundry.utils.saveDataToFile(json, "application/json", "show-of-hands-cursors.json");
+        } catch (error) {
+            ui.notifications.error(escapeHtml(error.message));
+        }
+    }
+
+    static #onImportProfile(event) {
+        event.preventDefault();
+        this.element.querySelector('.ttb-import-file').click();
+    }
+
+    async #loadProfile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        input.value = "";
+        const userId = this.targetUserId;
+        const current = () => input.isConnected && userId === this.targetUserId && this.element?.contains(input);
+        try {
+            const profile = await readProfileFile(file);
+            if (!current()) return;
+            const name = game.users.get(userId)?.name ?? "this user";
+            const question = "Replace the draft for " + name + "? This discards unsaved edits. Review the imported cursor settings before saving.";
+            const ok = await confirmCursorProfileAction({
+                title: "Import Cursor Profile", content: "<p>" + escapeHtml(question) + "</p>",
+                fallback: question, yesLabel: "Load Draft"
+            });
+            if (!ok || !current()) return;
+            this.#applyDraft(profile);
+            ui.notifications.info("Loaded cursor settings. Check the image paths, then Save to apply.");
+        } catch (error) {
+            if (current()) ui.notifications.error(escapeHtml(error.message));
+        }
+    }
+
     static #onResetAll(event) {
         event.preventDefault();
-        const profileDefaults = getDefaultUserCursorConfig();
+        this.#applyDraft(getDefaultUserCursorConfig());
+        ui.notifications.info("Reset all cursor profile fields to defaults. Save to apply.");
+    }
+
+    #applyDraft(profileDefaults) {
         const defaults = profileDefaults.cursorStates;
         CURSOR_STATE_KEYS.forEach(key => {
             const section = this.element.querySelector(`.ttb-tab-content[data-tab="${key}"]`);
@@ -564,7 +700,6 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
         );
 
         this._formDirty = true;
-        ui.notifications.info("Reset all cursor profile fields to defaults. Save to apply.");
     }
 
     static #onSetNamePreset(event, target) {
@@ -646,6 +781,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             ? { signal: this._markDirtyAbortController.signal }
             : undefined;
         html.addEventListener('input', markDirty, listenerOptions);
+        html.querySelector('.ttb-import-file')?.addEventListener('change', event => this.#loadProfile(event.target), listenerOptions);
         html.addEventListener('change', markDirty, listenerOptions);
         html.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
@@ -668,7 +804,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             const { image: imageInput, previewImg, hotspotX: xSlider, hotspotY: ySlider, rotation: rotSlider, enabled: enableCheckbox, width: wInput, height: hInput, ratioBtn } = inputs;
 
             // Per-tab only; saved profiles store the resulting width/height.
-            let ratioLocked = false;
+            const ratioLocked = () => ratioBtn?.getAttribute('aria-pressed') === 'true';
             let lockedRatio = 1; // width / height
 
             const updatePreview = () => CursorConfigApp.#updateStatePreview(section);
@@ -678,10 +814,10 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
                 ratioBtn.setAttribute('aria-pressed', 'false');
                 ratioBtn.addEventListener('click', (e) => {
                     e.preventDefault();
-                    ratioLocked = !ratioLocked;
-                    ratioBtn.classList.toggle('locked', ratioLocked);
-                    ratioBtn.setAttribute('aria-pressed', ratioLocked ? 'true' : 'false');
-                    if (ratioLocked) {
+                    const lock = !ratioLocked();
+                    ratioBtn.classList.toggle('locked', lock);
+                    ratioBtn.setAttribute('aria-pressed', String(lock));
+                    if (lock) {
                         // If fields are blank, use the image's natural ratio.
                         lockedRatio = getCursorAspectRatio({
                             width: wInput?.value,
@@ -696,7 +832,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             // Width drives height while the ratio is locked.
             if (wInput) {
                 wInput.addEventListener('input', () => {
-                    if (ratioLocked && hInput) {
+                    if (ratioLocked() && hInput) {
                         const w = parseInt(wInput.value);
                         if (Number.isFinite(w)) {
                             const dimensions = computeRatioLockedDimensions({
@@ -715,7 +851,7 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             // Height drives width while the ratio is locked.
             if (hInput) {
                 hInput.addEventListener('input', () => {
-                    if (ratioLocked && wInput) {
+                    if (ratioLocked() && wInput) {
                         const h = parseInt(hInput.value);
                         if (Number.isFinite(h)) {
                             const dimensions = computeRatioLockedDimensions({
@@ -734,9 +870,13 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             if (imageInput) {
                 imageInput.addEventListener('change', () => CursorConfigApp.#updateStateImage(section, imageInput.value));
             }
+            section.querySelector('.ttb-try-cursor')?.addEventListener('pointerenter', () => CursorConfigApp.#tryCursor(section));
             if (previewImg) {
+                previewImg.addEventListener('click', event => {
+                    if (CursorConfigApp.#pickHotspot(section, event)) this._formDirty = true;
+                });
                 previewImg.addEventListener('load', () => {
-                    if (ratioLocked) {
+                    if (ratioLocked()) {
                         lockedRatio = getCursorAspectRatio({
                             width: wInput?.value,
                             height: hInput?.value,
@@ -918,38 +1058,9 @@ export class CursorConfigApp extends foundry.applications.api.HandlebarsApplicat
             ui.notifications.error("Could not find that player to save cursor settings.");
             return;
         }
-        const parseNumber = (value, fallback) => {
-            const parsed = Number.parseFloat(value);
-            return Number.isFinite(parsed) ? parsed : fallback;
-        };
-
-        const states = {};
-
-        CURSOR_STATE_KEYS.forEach(key => {
-            states[key] = {
-                image: data[`states.${key}.image`] ?? "",
-                hotspotX: parseInt(data[`states.${key}.hotspotX`]) || 0,
-                hotspotY: parseInt(data[`states.${key}.hotspotY`]) || 0,
-                rotation: parseInt(data[`states.${key}.rotation`]) || 0,
-                width: parseInt(data[`states.${key}.width`]) || 0,
-                height: parseInt(data[`states.${key}.height`]) || 0,
-                enabled: key === "default" ? true : data[`states.${key}.enabled`] === true
-            };
-        });
-
-        // Save name label placement with the cursor profile.
-        const namePos = data.namePosition || "bottom-center";
-        const nameOffsetX = parseNumber(data.nameOffsetX, 0);
-        const nameOffsetY = parseNumber(data.nameOffsetY, 1.2);
-        const useCustomCursor = data.useCustomCursor === true;
         let saved;
         try {
-            saved = await setUserCursorConfig(targetUser, {
-                useCustomCursor,
-                cursorStates: states,
-                namePosition: namePos,
-                nameOffset: { x: nameOffsetX, y: nameOffsetY }
-            });
+            saved = await setUserCursorConfig(targetUser, profileFromForm(data));
         } catch (e) {
             console.warn(`${MODULE_ID} | Failed to save cursor configuration for ${targetUser.name}:`, e);
             ui.notifications.error(`Could not save cursor configuration for ${targetUser.name}.`);

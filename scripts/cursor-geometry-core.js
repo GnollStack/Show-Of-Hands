@@ -178,6 +178,21 @@ export function computeCursorPreviewGeometry(
     };
 }
 
+// Undo the displayed rotation around the preview center before converting
+// to source pixels. The client rect may itself be scaled by the application.
+export function pickSourceHotspot(preview, rect, clientX, clientY, naturalW, naturalH) {
+    if (!(rect.width > 0 && rect.height > 0 && naturalW > 0 && naturalH > 0)) return null;
+    const x = ((clientX - rect.left) / rect.width - 0.5) * preview.width;
+    const y = ((clientY - rect.top) / rect.height - 0.5) * preview.height;
+    const cos = Math.cos(preview.rad ?? 0);
+    const sin = Math.sin(preview.rad ?? 0);
+    const u = (x * cos + y * sin) / preview.imageWidth + 0.5;
+    const v = (y * cos - x * sin) / preview.imageHeight + 0.5;
+    if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
+    const { maxX, maxY } = computeCursorSourceHotspotBounds(naturalW, naturalH);
+    return { x: Math.min(maxX, Math.round(u * naturalW)), y: Math.min(maxY, Math.round(v * naturalH)) };
+}
+
 /**
  * Place the overlay name relative to the cursor hotspot. Positions come from
  * the image center, matching the config preview exactly.
